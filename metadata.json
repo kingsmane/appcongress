@@ -1,0 +1,6 @@
+{
+  "name": "APPC 2026 — Asia-Pacific Pediatric Congress",
+  "description": "Official bilingual (ID/EN) International Pediatric Conference Platform for the Asia-Pacific region featuring scientific programs, speaker directory, multi-currency delegate registration, cryptographic QR E-Tickets, abstract peer-review, and enterprise admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

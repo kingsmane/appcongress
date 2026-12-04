@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-navy-950: #071222;
+  --color-navy-900: #0B1A2E;
+  --color-navy-800: #132845;
+  --color-navy-700: #1D3B63;
+  --color-gold-600: #A87920;
+  --color-gold-500: #C6932E;
+  --color-gold-100: #FAF3E3;
+  --color-canvas: #F7F9FC;
+  --color-surface: #FFFFFF;
+  --color-slate-ink: #0B1A2E;
+  --color-slate-muted: #475569;
+  --color-slate-subtle: #64748B;
+  --color-line: #E2E8F0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-slate-ink);
+    background-color: var(--color-canvas);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Crisp architectural dot grid for dark summit hero stage */
+.summit-hero-grid {
+  background-image:
+    radial-gradient(rgba(198, 147, 46, 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, #071222 0%, #0B1A2E 52%, #132A47 100%);
+  background-size: 28px 28px, 100% 100%;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

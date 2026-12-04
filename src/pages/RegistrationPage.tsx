@@ -1,0 +1,851 @@
+import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ScannableQrSvg } from '../components/EditorialVisuals';
+import { SubpageBanner } from '../components/SubpageBanner';
+import { countriesList } from '../data/conferenceData';
+import type { Dictionary } from '../data/i18n';
+import type {
+  Currency,
+  Locale,
+  RegistrationRecord,
+  TicketCategory,
+  WorkshopOption,
+} from '../shared/types';
+import { formatDateTime, formatMoney } from '../utils/formatters';
+
+interface RegistrationPageProps {
+  locale: Locale;
+  dict: Dictionary;
+  categories: TicketCategory[];
+  workshops: WorkshopOption[];
+  preselectedCategoryId: string | null;
+  preselectedCurrency: Currency | null;
+  onRefreshBootstrap: () => void;
+}
+
+export function RegistrationPage({
+  locale,
+  dict,
+  categories,
+  workshops,
+  preselectedCategoryId,
+  preselectedCurrency,
+  onRefreshBootstrap,
+}: RegistrationPageProps) {
+  const [mode, setMode] = useState<'new' | 'lookup'>('new');
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  const [titlePrefix, setTitlePrefix] = useState('Dr.');
+  const [fullName, setFullName] = useState('');
+  const [titleSuffix, setTitleSuffix] = useState('Sp.A');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState(locale === 'id' ? 'ID' : 'SG');
+  const [institution, setInstitution] = useState('');
+  const [preferredLocale, setPreferredLocale] = useState<Locale>(locale);
+  const [consentAccepted, setConsentAccepted] = useState(false);
+
+  const [categoryId, setCategoryId] = useState<string>(preselectedCategoryId || categories[0]?.id || 'cat-intl');
+  const [currency, setCurrency] = useState<Currency>(preselectedCurrency || (locale === 'id' ? 'IDR' : 'USD'));
+  const [workshopIds, setWorkshopIds] = useState<string[]>([]);
+
+  const [gateway, setGateway] = useState<'Xendit' | 'Stripe' | 'Midtrans'>(currency === 'IDR' ? 'Xendit' : 'Stripe');
+  const [paymentMethod, setPaymentMethod] = useState(
+    currency === 'IDR' ? 'Virtual Account (BCA / Mandiri)' : 'International Card (Visa / Mastercard)',
+  );
+
+  const [activeReg, setActiveReg] = useState<RegistrationRecord | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [lookupQuery, setLookupQuery] = useState('');
+  const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (preselectedCategoryId) setCategoryId(preselectedCategoryId);
+    if (preselectedCurrency) setCurrency(preselectedCurrency);
+  }, [preselectedCategoryId, preselectedCurrency]);
+
+  useEffect(() => {
+    if (currency === 'IDR') {
+      setGateway('Xendit');
+      setPaymentMethod('Virtual Account (BCA / Mandiri)');
+    } else {
+      setGateway('Stripe');
+      setPaymentMethod('International Card (Visa / Mastercard)');
+    }
+  }, [currency]);
+
+  const selectedCategory = categories.find((c) => c.id === categoryId) || categories[0];
+  const basePrice = selectedCategory
+    ? currency === 'USD'
+      ? selectedCategory.isEarlyBirdActive
+        ? selectedCategory.earlyBirdUSD
+        : selectedCategory.regularUSD
+      : selectedCategory.isEarlyBirdActive
+        ? selectedCategory.earlyBirdIDR
+        : selectedCategory.regularIDR
+    : 0;
+
+  const workshopTotal = workshops
+    .filter((w) => workshopIds.includes(w.id))
+    .reduce((sum, w) => sum + (currency === 'USD' ? w.priceUSD : w.priceIDR), 0);
+
+  const estimatedTotal = basePrice + workshopTotal;
+
+  function toggleWorkshop(id: string) {
+    setWorkshopIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function handleContinueStep2(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (fullName.trim().length < 3 || !email.includes('@') || !institution.trim() || !consentAccepted) {
+      setErrorMsg(
+        locale === 'en'
+          ? 'Please complete all required delegate fields and accept the data privacy consent.'
+          : 'Harap lengkapi seluruh kolom wajib delegasi dan setujui persetujuan privasi data.',
+      );
+      return;
+    }
+    setStep(2);
+  }
+
+  async function handleLockAndProceed() {
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const countryObj = countriesList.find((c) => c.code === countryCode) || { code: 'ID', name: 'Indonesia' };
+      const res = await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titlePrefix,
+          fullName,
+          titleSuffix,
+          email,
+          phone,
+          countryCode: countryObj.code,
+          countryName: countryObj.name,
+          institution,
+          categoryId,
+          workshopIds,
+          currency,
+          preferredLocale,
+          consentAccepted: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Registration failed');
+      setActiveReg(json.registration);
+      onRefreshBootstrap();
+      setStep(3);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to create registration');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePaymentOutcome(targetReg: RegistrationRecord, outcome: 'PAID' | 'FAILED' | 'EXPIRED') {
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/registrations/${encodeURIComponent(targetReg.registrationNumber)}/pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gateway,
+          method: paymentMethod,
+          outcome,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Payment update failed');
+      setActiveReg(json.registration);
+      setLookupResult(json.registration);
+      if (json.registration.status === 'PAID') {
+        setStep(4);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Payment error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLookup(e: FormEvent) {
+    e.preventDefault();
+    setLookupError(null);
+    setLookupResult(null);
+    if (!lookupQuery.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/registrations/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: lookupQuery }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Not found');
+      setLookupResult(json.registration);
+      setCurrency(json.registration.currency);
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : 'Record not found');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderETicketCard(reg: RegistrationRecord) {
+    const ticketLocale = reg.preferredLocale;
+    const isId = ticketLocale === 'id';
+    return (
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{dict.registration.confirmedTitle}</span>
+            </div>
+            <h2 className="font-display text-3xl font-bold text-[#0B1A2E]">
+              {isId ? 'E-Ticket Resmi Delegasi APPC 2026' : 'Official APPC 2026 Delegate E-Ticket'}
+            </h2>
+            <p className="text-sm text-[#475569]">{dict.registration.confirmedSubtitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-md border border-[#0B1A2E] px-4 py-2 text-xs font-semibold text-[#0B1A2E] hover:bg-[#0B1A2E] hover:text-white transition-colors cursor-pointer no-print"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{dict.registration.printTicket}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-8 space-y-4">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Nomor Registrasi' : 'Registration Number'}</dt>
+                <dd className="font-mono text-base font-semibold text-[#0B1A2E] tabular-nums">{reg.registrationNumber}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Status Pembayaran' : 'Payment Status'}</dt>
+                <dd className="font-mono text-sm font-semibold text-emerald-700">PAID · VERIFIED</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Nama pada Sertifikat' : 'Name on Certificate'}</dt>
+                <dd className="font-semibold text-[#0B1A2E]">
+                  {reg.titlePrefix} {reg.fullName}
+                  {reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Institusi & Negara' : 'Institution & Country'}</dt>
+                <dd className="text-[#0B1A2E]">
+                  {reg.institution} ({reg.countryName})
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Kategori Delegasi' : 'Delegate Category'}</dt>
+                <dd className="text-[#0B1A2E]">{reg.categoryName[ticketLocale]}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#64748B]">{isId ? 'Total Lunas' : 'Total Paid'}</dt>
+                <dd className="font-mono font-semibold text-[#0B1A2E] tabular-nums">
+                  {formatMoney(reg.totalAmount, reg.currency, ticketLocale)}
+                </dd>
+              </div>
+            </dl>
+
+            {reg.ticket && (
+              <div className="rounded-lg bg-[#F7F9FC] border border-[#E2E8F0] p-3.5 text-xs text-[#475569] space-y-1">
+                <div className="font-semibold text-[#0B1A2E]">
+                  {isId ? 'Token QR Kriptografis (HMAC-SHA256)' : 'Cryptographic QR Token (HMAC-SHA256)'}
+                </div>
+                <div className="font-mono text-[11px] break-all text-[#64748B]">{reg.ticket.qrPayload}</div>
+                <div className="text-[11px] text-[#64748B]">
+                  {isId ? 'Diterbitkan:' : 'Issued:'} {formatDateTime(reg.ticket.issuedAt, ticketLocale)}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="md:col-span-4 flex flex-col items-center justify-center space-y-3">
+            {reg.ticket && <ScannableQrSvg value={reg.ticket.qrPayload} size={184} />}
+            <span className="text-[11px] font-mono text-[#64748B] text-center">
+              {isId ? 'Pindai di Meja Check-in BNDCC' : 'Scan at BNDCC Check-in Desk'}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <SubpageBanner
+        eyebrow={dict.registration.eyebrow}
+        title={dict.registration.title}
+        subtitle={dict.registration.subtitle}
+      />
+
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 lg:py-16 space-y-10">
+        {/* Primary Mode Switch */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#E2E8F0]/60 border border-[#E2E8F0] no-print">
+          <button
+            type="button"
+            onClick={() => setMode('new')}
+            className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              mode === 'new' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569] hover:text-[#0B1A2E]'
+            }`}
+          >
+            {dict.registration.tabNew}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('lookup')}
+            className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              mode === 'lookup' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569] hover:text-[#0B1A2E]'
+            }`}
+          >
+            {dict.registration.tabLookup}
+          </button>
+        </div>
+
+        {mode === 'lookup' ? (
+          <div className="space-y-8">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 max-w-2xl space-y-4">
+              <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">{dict.registration.lookupTitle}</h2>
+              <p className="text-sm text-[#475569]">{dict.registration.lookupHint}</p>
+              <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={lookupQuery}
+                    onChange={(e) => setLookupQuery(e.target.value)}
+                    placeholder={dict.registration.lookupPlaceholder}
+                    className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] pl-10 pr-4 py-2.5 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="rounded-md bg-[#0B1A2E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#132845] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {dict.registration.lookupBtn}
+                </button>
+              </form>
+              <div className="flex flex-wrap gap-3 text-xs text-[#64748B]">
+                <span>{locale === 'en' ? 'Quick test codes:' : 'Kode uji cepat:'}</span>
+                <button
+                  type="button"
+                  onClick={() => setLookupQuery('APPC-2026-1001')}
+                  className="font-mono underline hover:text-[#0B1A2E] cursor-pointer"
+                >
+                  APPC-2026-1001 (PAID)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLookupQuery('APPC-2026-1004')}
+                  className="font-mono underline hover:text-[#0B1A2E] cursor-pointer"
+                >
+                  APPC-2026-1004 (PENDING / RETRY)
+                </button>
+              </div>
+              {lookupError && <p className="text-xs text-red-700">{lookupError}</p>}
+            </div>
+
+            {lookupResult && (
+              <div className="space-y-6">
+                {lookupResult.status === 'PAID' ? (
+                  renderETicketCard(lookupResult)
+                ) : (
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 space-y-6 max-w-3xl">
+                    <div className="rounded-lg bg-[#FAF3E3] border border-[#C6932E]/40 p-4 flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-[#A87920] shrink-0 mt-0.5" />
+                      <div className="space-y-1 text-sm">
+                        <div className="font-semibold text-[#0B1A2E]">{dict.registration.pendingAlertTitle}</div>
+                        <p className="text-[#475569]">{dict.registration.pendingAlertBody}</p>
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm border-b border-[#E2E8F0] pb-5">
+                      <div>
+                        <dt className="text-xs text-[#64748B]">Reg No.</dt>
+                        <dd className="font-mono font-semibold text-[#0B1A2E]">{lookupResult.registrationNumber}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[#64748B]">Delegate</dt>
+                        <dd className="font-semibold text-[#0B1A2E]">
+                          {lookupResult.titlePrefix} {lookupResult.fullName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[#64748B]">{dict.registration.totalDue}</dt>
+                        <dd className="font-mono font-semibold text-[#0B1A2E] tabular-nums">
+                          {formatMoney(lookupResult.totalAmount, lookupResult.currency, locale)}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="space-y-3">
+                      <label className="block text-xs font-medium text-[#475569]">{dict.registration.paymentMethod}</label>
+                      <select
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                      >
+                        <option value="Virtual Account (BCA / Mandiri)">Virtual Account (BCA / Mandiri)</option>
+                        <option value="QRIS Instant Payment">QRIS Instant Payment</option>
+                        <option value="International Card (Visa / Mastercard)">International Card (Visa / Mastercard)</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handlePaymentOutcome(lookupResult, 'PAID')}
+                      className="inline-flex items-center gap-2 rounded-md bg-[#C6932E] px-6 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>{dict.registration.retryPaymentBtn}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-[#E2E8F0] py-4 no-print">
+              {[
+                { n: 1, label: dict.registration.step1 },
+                { n: 2, label: dict.registration.step2 },
+                { n: 3, label: dict.registration.step3 },
+                { n: 4, label: dict.registration.step4 },
+              ].map((s) => (
+                <li
+                  key={s.n}
+                  className={`flex items-center gap-2.5 text-xs ${
+                    step === s.n ? 'text-[#0B1A2E] font-bold' : step > s.n ? 'text-[#A87920] font-semibold' : 'text-[#64748B]'
+                  }`}
+                >
+                  <span className="font-mono tabular-nums">0{s.n}.</span>
+                  <span>{s.label}</span>
+                </li>
+              ))}
+            </ol>
+
+            {step === 4 && activeReg ? (
+              renderETicketCard(activeReg)
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-8 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+                  {step === 1 && (
+                    <form onSubmit={handleContinueStep2} className="space-y-5">
+                      <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                        {dict.registration.personalHeading}
+                      </h2>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div className="sm:col-span-3">
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.titlePrefix}
+                          </label>
+                          <select
+                            value={titlePrefix}
+                            onChange={(e) => setTitlePrefix(e.target.value)}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2.5 text-sm"
+                          >
+                            <option value="Dr.">Dr.</option>
+                            <option value="Prof.">Prof.</option>
+                            <option value="Prof. Dr.">Prof. Dr.</option>
+                            <option value="Mr.">Mr.</option>
+                            <option value="Ms.">Ms.</option>
+                          </select>
+                        </div>
+                        <div className="sm:col-span-6">
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.fullName} *
+                          </label>
+                          <input
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="e.g. Ratna Sari Dewi"
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.titleSuffix}
+                          </label>
+                          <input
+                            value={titleSuffix}
+                            onChange={(e) => setTitleSuffix(e.target.value)}
+                            placeholder="Sp.A(K) / MD"
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#64748B] -mt-2">{dict.registration.certificateNote}</p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.email} *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.phone} *
+                          </label>
+                          <input
+                            required
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+62 812 ..."
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.country} *
+                          </label>
+                          <select
+                            value={countryCode}
+                            onChange={(e) => setCountryCode(e.target.value)}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          >
+                            {countriesList.map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.preferredLocale}
+                          </label>
+                          <select
+                            value={preferredLocale}
+                            onChange={(e) => setPreferredLocale(e.target.value as Locale)}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          >
+                            <option value="en">English (EN)</option>
+                            <option value="id">Bahasa Indonesia (ID)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          {dict.registration.institution} *
+                        </label>
+                        <input
+                          required
+                          value={institution}
+                          onChange={(e) => setInstitution(e.target.value)}
+                          placeholder={locale === 'en' ? 'Hospital or University Name' : 'Nama Rumah Sakit atau Universitas'}
+                          className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+
+                      <label className="flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-4 text-xs text-[#475569] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={consentAccepted}
+                          onChange={(e) => setConsentAccepted(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-[#0B1A2E]"
+                        />
+                        <span>{dict.registration.consentText}</span>
+                      </label>
+
+                      {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
+
+                      <button
+                        type="submit"
+                        className="rounded-md bg-[#0B1A2E] px-7 py-3 text-sm font-semibold text-white hover:bg-[#132845] cursor-pointer"
+                      >
+                        {dict.registration.continueStep2}
+                      </button>
+                    </form>
+                  )}
+
+                  {step === 2 && (
+                    <div className="space-y-7">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                          {dict.registration.categoryHeading}
+                        </h2>
+                        <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F9FC] border border-[#E2E8F0]">
+                          <button
+                            type="button"
+                            onClick={() => setCurrency('USD')}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
+                              currency === 'USD' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                            }`}
+                          >
+                            USD ($)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCurrency('IDR')}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
+                              currency === 'IDR' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                            }`}
+                          >
+                            IDR (Rp)
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        {categories.map((cat) => {
+                          const selected = categoryId === cat.id;
+                          const price =
+                            currency === 'USD'
+                              ? cat.isEarlyBirdActive
+                                ? cat.earlyBirdUSD
+                                : cat.regularUSD
+                              : cat.isEarlyBirdActive
+                                ? cat.earlyBirdIDR
+                                : cat.regularIDR;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setCategoryId(cat.id)}
+                              className={`w-full text-left rounded-lg border p-4 sm:p-5 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                                selected
+                                  ? 'border-[#0B1A2E] bg-[#F7F9FC]'
+                                  : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
+                              }`}
+                            >
+                              <div className="space-y-1">
+                                <div className="text-xs font-mono text-[#64748B]">
+                                  {cat.code} · {Math.max(0, cat.quota - cat.registeredCount)} {dict.common.seatsRemaining}
+                                </div>
+                                <div className="font-semibold text-[#0B1A2E]">{cat.name[locale]}</div>
+                                <div className="text-xs text-[#475569]">{cat.description[locale]}</div>
+                              </div>
+                              <div className="font-mono text-lg font-semibold text-[#0B1A2E] tabular-nums shrink-0">
+                                {formatMoney(price, currency, locale)}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="space-y-3 border-t border-[#E2E8F0] pt-6">
+                        <h3 className="font-display text-xl font-bold text-[#0B1A2E]">
+                          {dict.registration.workshopsHeading}
+                        </h3>
+                        {workshops.map((ws) => {
+                          const checked = workshopIds.includes(ws.id);
+                          const price = currency === 'USD' ? ws.priceUSD : ws.priceIDR;
+                          return (
+                            <label
+                              key={ws.id}
+                              className={`rounded-lg border p-4 flex items-start justify-between gap-4 cursor-pointer ${
+                                checked ? 'border-[#0B1A2E] bg-[#F7F9FC]' : 'border-[#E2E8F0] bg-white'
+                              }`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleWorkshop(ws.id)}
+                                  className="mt-1 w-4 h-4 accent-[#0B1A2E]"
+                                />
+                                <div>
+                                  <div className="text-sm font-semibold text-[#0B1A2E]">{ws.title[locale]}</div>
+                                  <div className="text-xs text-[#64748B] mt-0.5">
+                                    {ws.dateLabel[locale]} · {ws.quota - ws.enrolledCount} {dict.common.seatsRemaining}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="font-mono text-sm font-semibold text-[#0B1A2E] tabular-nums shrink-0">
+                                +{formatMoney(price, currency, locale)}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
+
+                      <div className="flex flex-wrap items-center gap-4 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setStep(1)}
+                          className="rounded-md border border-[#E2E8F0] px-5 py-2.5 text-sm text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                        >
+                          {dict.registration.back}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleLockAndProceed}
+                          className="rounded-md bg-[#C6932E] px-7 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] disabled:opacity-60 cursor-pointer"
+                        >
+                          {busy ? dict.common.loading : dict.registration.proceedPayment}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 3 && activeReg && (
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                        <div>
+                          <p className="text-xs font-mono text-[#64748B]">{activeReg.registrationNumber}</p>
+                          <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                            {dict.registration.paymentHeading}
+                          </h2>
+                        </div>
+                        <ShieldCheck className="w-5 h-5 text-[#0B1A2E]" />
+                      </div>
+
+                      {activeReg.payments.length > 0 && activeReg.status === 'PENDING_PAYMENT' && (
+                        <div className="rounded-lg bg-[#FAF3E3] border border-[#C6932E]/40 p-4 flex items-start gap-3">
+                          <AlertCircle className="w-5 h-5 text-[#A87920] shrink-0 mt-0.5" />
+                          <div className="space-y-1 text-sm">
+                            <div className="font-semibold text-[#0B1A2E]">{dict.registration.pendingAlertTitle}</div>
+                            <p className="text-[#475569]">{dict.registration.pendingAlertBody}</p>
+                            <p className="text-xs font-mono text-[#64748B]">
+                              Last attempt: {activeReg.payments[0].status} · Ref {activeReg.payments[0].externalRef}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">Gateway</label>
+                          <select
+                            value={gateway}
+                            onChange={(e) => setGateway(e.target.value as 'Xendit' | 'Stripe' | 'Midtrans')}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          >
+                            <option value="Xendit">Xendit (Indonesia / ASEAN)</option>
+                            <option value="Midtrans">Midtrans (IDR VA / QRIS)</option>
+                            <option value="Stripe">Stripe (International USD Card)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                            {dict.registration.paymentMethod}
+                          </label>
+                          <select
+                            value={paymentMethod}
+                            onChange={(e) => setPaymentMethod(e.target.value)}
+                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          >
+                            <option value="Virtual Account (BCA / Mandiri)">Virtual Account (BCA / Mandiri)</option>
+                            <option value="QRIS Instant Payment">QRIS Instant Payment</option>
+                            <option value="International Card (Visa / Mastercard)">
+                              International Card (Visa / Mastercard)
+                            </option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#64748B] leading-relaxed rounded-lg bg-[#F7F9FC] p-4 border border-[#E2E8F0]">
+                        {dict.registration.sandboxHint}
+                      </p>
+
+                      {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handlePaymentOutcome(activeReg, 'PAID')}
+                          className="inline-flex items-center gap-2 rounded-md bg-[#C6932E] px-6 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] disabled:opacity-60 cursor-pointer"
+                        >
+                          <CreditCard className="w-4 h-4" />
+                          <span>{dict.registration.payNowSuccess}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handlePaymentOutcome(activeReg, 'EXPIRED')}
+                          className="rounded-md border border-[#E2E8F0] px-4 py-2.5 text-xs font-medium text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                        >
+                          {dict.registration.simulateExpired}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handlePaymentOutcome(activeReg, 'FAILED')}
+                          className="rounded-md border border-[#E2E8F0] px-4 py-2.5 text-xs font-medium text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                        >
+                          {dict.registration.simulateFailed}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Order Summary Sidebar */}
+                <aside className="lg:col-span-4 rounded-xl bg-[#0B1A2E] text-white p-6 space-y-5">
+                  <h3 className="font-display text-xl font-bold text-white">{dict.registration.summaryTitle}</h3>
+                  <div className="space-y-3 text-sm border-b border-white/12 pb-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-300">{selectedCategory?.name[locale]}</span>
+                      <span className="font-mono text-white tabular-nums shrink-0">
+                        {formatMoney(basePrice, currency, locale)}
+                      </span>
+                    </div>
+                    {workshops
+                      .filter((w) => workshopIds.includes(w.id))
+                      .map((ws) => (
+                        <div key={ws.id} className="flex items-start justify-between gap-3 text-xs">
+                          <span className="text-slate-300">{ws.title[locale]}</span>
+                          <span className="font-mono text-[#E6BC63] tabular-nums shrink-0">
+                            +{formatMoney(currency === 'USD' ? ws.priceUSD : ws.priceIDR, currency, locale)}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-sm font-medium text-slate-300">{dict.registration.totalDue}</span>
+                    <span className="font-mono text-2xl font-semibold text-[#E6BC63] tabular-nums">
+                      {formatMoney(
+                        activeReg ? activeReg.totalAmount : estimatedTotal,
+                        activeReg ? activeReg.currency : currency,
+                        locale,
+                      )}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {locale === 'en'
+                      ? 'PCI-DSS SAQ-A compliant hosted checkout. Card details are tokenized directly by the payment gateway and never stored on congress servers.'
+                      : 'Pembayaran aman sesuai standar PCI-DSS SAQ-A. Data kartu diproses langsung oleh payment gateway dan tidak pernah disimpan di server kongres.'}
+                  </p>
+                </aside>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRD v1.1 (Next.js + NestJS • Bilingual ID/EN) — International Pediatric Conference Platform</title>
+  <style>
+    :root {
+      --navy-900: #0b192c;
+      --navy-800: #0f233c;
+      --navy-700: #1a365d;
+      --gold-600: #b0861a;
+      --gold-500: #c59b27;
+      --gold-100: #fbf6e8;
+      --bg-page: #f6f5f2;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --border-light: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --info-bg: #eff6ff;
+      --info-text: #1e40af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* Top Header Banner */
+    .doc-header {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      color: #ffffff;
+      padding: 3rem 2rem 2.5rem;
+      border-bottom: 4px solid var(--gold-500);
+    }
+
+    .doc-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .doc-badge {
+      display: inline-block;
+      background: rgba(197, 155, 39, 0.2);
+      border: 1px solid var(--gold-500);
+      color: #f3d06b;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      margin-bottom: 0.85rem;
+    }
+
+    .doc-header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+      line-height: 1.25;
+    }
+
+    .doc-header p.subtitle {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      max-width: 880px;
+      margin-bottom: 1.5rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.85rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .meta-item span.label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .meta-item span.val {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    /* Main Layout */
+    .layout-container {
+      max-width: 1320px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: sticky;
+      top: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 2px 8px rgba(15, 35, 60, 0.04);
+    }
+
+    .sidebar-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy-800);
+      padding-bottom: 0.65rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 2px solid var(--gold-500);
+    }
+
+    .sidebar ul {
+      list-style: none;
+    }
+
+    .sidebar li {
+      margin-bottom: 0.3rem;
+    }
+
+    .sidebar a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 0.38rem 0.6rem;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar a:hover {
+      background: var(--gold-100);
+      color: var(--navy-800);
+      font-weight: 600;
+    }
+
+    /* Content Cards */
+    .content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      min-width: 0;
+    }
+
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 10px rgba(15, 35, 60, 0.04);
+    }
+
+    .section-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-600);
+      margin-bottom: 0.25rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--navy-800);
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid #f1f5f9;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--navy-700);
+      margin: 1.4rem 0 0.6rem;
+    }
+
+    p {
+      margin-bottom: 0.9rem;
+    }
+
+    ul, ol {
+      margin-left: 1.35rem;
+      margin-bottom: 1rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* KPI Highlight Boxes */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+
+    .kpi-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--gold-500);
+      border-top: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .kpi-box .kpi-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--navy-800);
+    }
+
+    .kpi-box .kpi-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--navy-800);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0.75rem 0.9rem;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .table-list {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    .table-list li {
+      margin-bottom: 0.3rem;
+    }
+
+    .table-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Page Spec Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .page-card {
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--navy-800);
+      border-radius: 8px;
+      padding: 1.15rem;
+      background: #fcfcfd;
+    }
+
+    .page-card.accent-gold {
+      border-top-color: var(--gold-500);
+    }
+
+    .page-card.admin-card {
+      background: #f8fafc;
+      border-top: 3px solid var(--navy-700);
+    }
+
+    .page-card h4 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy-800);
+      margin-bottom: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .page-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .page-card ul {
+      font-size: 0.84rem;
+      margin-bottom: 0;
+    }
+
+    /* Flowchart 6 Steps */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+      margin: 1.25rem 0;
+    }
+
+    .flow-step {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 1rem;
+      position: relative;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+
+    .flow-step .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold-500);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .flow-step h4 {
+      font-size: 0.92rem;
+      color: var(--navy-800);
+      margin-bottom: 0.3rem;
+    }
+
+    .flow-step p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    .alert-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .alert-box {
+      padding: 1rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      border-left: 4px solid #dc2626;
+      color: #7f1d1d;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      border-left: 4px solid #059669;
+      color: #064e3b;
+    }
+
+    .alert-info {
+      background: var(--info-bg);
+      border-left: 4px solid #2563eb;
+      color: #1e3a8a;
+      padding: 1rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin: 1rem 0;
+    }
+
+    /* Architecture Diagram Box */
+    .arch-diagram {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin: 1.25rem 0;
+      overflow-x: auto;
+    }
+
+    .arch-tier {
+      border: 1px solid #334155;
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .arch-tier:last-child {
+      margin-bottom: 0;
+    }
+
+    .arch-tier-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #f3d06b;
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+    }
+
+    .arch-nodes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .arch-node {
+      background: #0f172a;
+      border: 1px solid #475569;
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #f8fafc;
+    }
+
+    .arch-arrow {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      margin: -0.35rem 0 0.5rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+
+    .badge-navy { background: #e2e8f0; color: var(--navy-800); }
+    .badge-gold { background: var(--gold-100); color: var(--gold-600); }
+    .badge-green { background: var(--success-bg); color: var(--success-text); }
+    .badge-red { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-blue { background: var(--info-bg); color: var(--info-text); }
+
+    code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.83em;
+    }
+
+    @media (max-width: 960px) {
+      .layout-container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+      }
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .sidebar { display: none; }
+      .layout-container { grid-template-columns: 1fr; margin: 0; padding: 0; }
+      section.card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <div class="doc-badge">Product Requirements Document (PRD) • v1.1 • TypeScript Full-Stack &amp; Bilingual (ID/EN)</div>
+      <h1>International Pediatric Conference Platform (Asia-Pacific Focus)</h1>
+      <p class="subtitle">
+        Spesifikasi Produk Netral Berbasis <strong>Next.js (App Router) + NestJS (Fastify)</strong>: Dukungan Dwibahasa <strong>Bahasa Indonesia &amp; Bahasa Inggris di Seluruh Halaman</strong>, Portal Publik Edge-Cached, Panel Admin &amp; Administrator, Arsitektur High-Concurrency 1.000–5.000 CCU, Registrasi &amp; Pembayaran Lintas Negara, Abstrak Ilmiah, serta Keamanan Enterprise.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="label">Arsitektur Utama</span>
+          <span class="val">Decoupled Monorepo (Next.js + NestJS)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Dukungan Bahasa (i18n)</span>
+          <span class="val">Bilingual: Indonesia (ID) &amp; Inggris (EN)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Target Skala Trafik</span>
+          <span class="val">1.000 – 5.000 Concurrent Users</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Cakupan Wilayah</span>
+          <span class="val">Asia-Pacific &amp; International</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Standar UI/UX</span>
+          <span class="val">Mobile-First Responsive (Tailwind + Shadcn)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Keamanan &amp; Kepatuhan</span>
+          <span class="val">Cloudflare WAF, PCI-DSS, UU PDP / GDPR</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout-container">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" aria-label="Daftar Isi PRD">
+      <div class="sidebar-title">Daftar Isi Dokumen</div>
+      <ul>
+        <li><a href="#sec-1">1. Executive Summary &amp; KPI</a></li>
+        <li><a href="#sec-2">2. Tech Stack &amp; i18n (ID/EN)</a></li>
+        <li><a href="#sec-3">3. User Personas &amp; RBAC</a></li>
+        <li><a href="#sec-4">4. Sitemap &amp; Halaman Publik</a></li>
+        <li><a href="#sec-5">5. Panel Admin &amp; Administrator</a></li>
+        <li><a href="#sec-6">6. Alur Registrasi &amp; E-Ticket</a></li>
+        <li><a href="#sec-7">7. Arsitektur 5.000 CCU</a></li>
+        <li><a href="#sec-8">8. Skema Database (PostgreSQL)</a></li>
+        <li><a href="#sec-9">9. Arsitektur Keamanan</a></li>
+        <li><a href="#sec-10">10. Strategi Testing &amp; Load Test</a></li>
+        <li><a href="#sec-11">11. Phased Development Roadmap</a></li>
+      </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content-area">
+
+      <!-- Section 1 -->
+      <section id="sec-1" class="card">
+        <div class="section-eyebrow">Bagian 01</div>
+        <h2>Executive Summary &amp; Target Kinerja (KPI)</h2>
+        <p>
+          Platform web ini dirancang sebagai portal resmi <strong>Konferensi Dokter Spesialis Anak Tingkat Internasional</strong> dengan fokus utama pada kawasan Asia-Pasifik. Sistem menyediakan <strong>pilihan bahasa Indonesia (ID) dan bahasa Inggris (EN) di seluruh halaman</strong> (baik portal publik, portal peserta, maupun panel Admin &amp; Administrator) agar mudah digunakan oleh peserta lokal maupun delegasi internasional. Selain menyajikan informasi ilmiah berlatensi rendah, sistem mengelola registrasi, pembayaran multi-mata uang, <em>submission</em> &amp; <em>peer-review</em> abstrak medis, serta <em>check-in</em> QR Code waktu nyata di lokasi acara.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-num">5.000 CCU</div>
+            <div class="kpi-label">Kapasitas pengguna aktif bersamaan saat <em>war</em> registrasi &amp; hari-H</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">ID &amp; EN</div>
+            <div class="kpi-label">Pilihan bahasa Indonesia &amp; Inggris konsisten di 100% halaman, email, &amp; tiket</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">&lt; 150 ms</div>
+            <div class="kpi-label">Target TTFB halaman publik (<code>/id</code> &amp; <code>/en</code>) via Next.js ISR + CDN</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">&lt; 100 ms</div>
+            <div class="kpi-label">Waktu validasi pemindaian QR Code <em>check-in</em> di lokasi</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2 -->
+      <section id="sec-2" class="card">
+        <div class="section-eyebrow">Bagian 02</div>
+        <h2>Tech Stack Netral &amp; Standar Multi-Bahasa (ID / EN)</h2>
+        <p>
+          Sistem dibangun menggunakan arsitektur <strong>TypeScript Monorepo</strong> (<code>Turborepo</code> / <code>pnpm workspaces</code>) yang berbagi skema validasi (<code>Zod</code>) dan tipe data secara <em>end-to-end</em> antara frontend <strong>Next.js</strong> dan backend <strong>NestJS</strong>, dilengkapi dukungan internasionalisasi (<em>i18n</em>) terintegrasi di seluruh lapisan antarmuka dan API.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lapisan Sistem</th>
+                <th>Teknologi Terpilih</th>
+                <th>Fungsi &amp; Justifikasi Teknis</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Edge, CDN &amp; WAF</strong></td>
+                <td>Cloudflare (Pro / Business)</td>
+                <td>CDN di PoP Asia-Pasifik (Singapura, Tokyo, Sydney, Jakarta), WAF (OWASP CRS), mitigasi DDoS L3–L7, Rate Limiting, dan Cloudflare Turnstile (anti-bot).</td>
+              </tr>
+              <tr>
+                <td><strong>Frontend Publik &amp; Portal Peserta</strong></td>
+                <td>Next.js (App Router, React 19, TypeScript)</td>
+                <td>Memanfaatkan <strong>SSG &amp; ISR (Incremental Static Regeneration)</strong> per lokal bahasa (<code>/en/*</code> dan <code>/id/*</code>) agar 80–90% trafik halaman publik dilayani langsung dari CDN.</td>
+              </tr>
+              <tr>
+                <td><strong>Internationalization (i18n)</strong></td>
+                <td><code>next-intl</code> (Frontend) &amp; <code>nestjs-i18n</code> (Backend)</td>
+                <td>Menyediakan <em>Language Switcher</em> (ID | EN) persisten di semua halaman, deteksi otomatis bahasa browser, tag SEO <code>hreflang</code>, serta pesan validasi API, email, dan PDF tiket sesuai bahasa pilihan pengguna.</td>
+              </tr>
+              <tr>
+                <td><strong>UI System &amp; Responsiveness</strong></td>
+                <td>Tailwind CSS + Shadcn UI + TanStack Table</td>
+                <td>Desain <em>Mobile-First Responsive</em> untuk seluruh halaman publik, portal peserta, tampilan QR E-Ticket di layar ponsel, dan tabel data interaktif di panel Admin.</td>
+              </tr>
+              <tr>
+                <td><strong>Backend API &amp; Core Logic</strong></td>
+                <td>NestJS + <code>@nestjs/platform-fastify</code></td>
+                <td>Arsitektur modular bergaya enterprise (DI, Guards, Interceptors, Pipes) di atas adapter <strong>Fastify</strong> untuk <em>throughput</em> 2–3x lebih tinggi dibanding Express.</td>
+              </tr>
+              <tr>
+                <td><strong>Admin &amp; Administrator Panel</strong></td>
+                <td>Next.js Admin App (<code>/admin</code>) + Shadcn UI</td>
+                <td>Aplikasi/route group terisolasi (juga mendukung switch bahasa ID/EN) untuk Event Admin, Finance, Komite Ilmiah, Reviewer, Super Administrator, dan pemindai QR Code berbasis kamera browser.</td>
+              </tr>
+              <tr>
+                <td><strong>Database &amp; ORM</strong></td>
+                <td>PostgreSQL 16+ &amp; PgBouncer + Prisma / Drizzle</td>
+                <td>Menjamin integritas ACID transaksi pembayaran, <em>idempotency key</em> webhook, dukungan penyimpanan konten bilingual (ID/EN), serta <em>connection pooling</em> PgBouncer pada 5.000 CCU.</td>
+              </tr>
+              <tr>
+                <td><strong>Cache &amp; Background Queue</strong></td>
+                <td>Redis (Valkey) + BullMQ</td>
+                <td>Memisahkan proses berat (render PDF E-Ticket/Invoice, email massal, scan ClamAV) dari <em>Event Loop</em> utama Node.js, plus kunci atomik <em>check-in</em>.</td>
+              </tr>
+              <tr>
+                <td><strong>Object Storage</strong></td>
+                <td>Cloudflare R2 / AWS S3 (Private Bucket)</td>
+                <td>Penyimpanan dokumen abstrak (PDF/DOCX) dan arsip e-ticket secara terisolasi; akses unduh eksklusif melalui <em>Pre-signed URL</em> berdurasi singkat.</td>
+              </tr>
+              <tr>
+                <td><strong>Payment Gateway</strong></td>
+                <td>Xendit / Midtrans + Stripe</td>
+                <td>Dual-gateway dengan SDK TypeScript resmi: VA, QRIS, e-wallet untuk peserta lokal/regional; Kartu Kredit/Debit internasional (USD) via Stripe/Xendit (PCI-DSS).</td>
+              </tr>
+              <tr>
+                <td><strong>Email Transaksional</strong></td>
+                <td>AWS SES / Postmark (Region SG)</td>
+                <td>Reputasi pengiriman tinggi (SPF, DKIM, DMARC) dengan template email dwibahasa (ID &amp; EN) agar tidak masuk folder spam domain rumah sakit/universitas internasional.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert-info">
+          <strong>Standar Implementasi Pilihan Bahasa (ID &amp; EN) di Semua Halaman:</strong>
+          <ul style="margin-top: 0.4rem; margin-bottom: 0;">
+            <li><strong>Global Language Switcher (<code>ID | EN</code>):</strong> Selalu tampil dan mudah diakses pada bilah navigasi atas (<em>desktop header</em>) dan menu laci (<em>mobile drawer</em>) di seluruh 9 halaman publik, dasbor peserta, serta panel Admin &amp; Administrator.</li>
+            <li><strong>Perpindahan Konteks Presisi:</strong> Mengganti bahasa di halaman mana pun (misal sedang membuka detail sesi <code>/en/scientific-program</code>) langsung mengalihkan ke halaman yang sama dalam bahasa tujuan (<code>/id/scientific-program</code>) tanpa mengembalikan pengguna ke beranda.</li>
+            <li><strong>Preferensi Persisten &amp; Fallback:</strong> Pilihan bahasa disimpan di cookie <code>NEXT_LOCALE</code> dan kolom <code>preferred_locale</code> pada profil akun. Jika konten dinamis tertentu belum memiliki terjemahan Bahasa Indonesia, sistem otomatis melakukan <em>graceful fallback</em> ke Bahasa Inggris (<em>default internasional</em>).</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Section 3 -->
+      <section id="sec-3" class="card">
+        <div class="section-eyebrow">Bagian 03</div>
+        <h2>User Personas &amp; Role-Based Access Control (RBAC)</h2>
+        <p>
+          Otorisasi ditegakkan di sisi backend menggunakan <strong>NestJS Custom Guards</strong> (<code>JwtAuthGuard</code> + <code>RolesGuard</code> + <code>PermissionsGuard</code>) berdasarkan prinsip <em>Least Privilege</em>. Seluruh akun internal Admin, Administrator, dan Reviewer wajib mengaktifkan <strong>MFA/2FA (TOTP)</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Role / Peran</th>
+                <th>Deskripsi Pengguna</th>
+                <th>Hak Akses Utama &amp; Batasan Keamanan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-navy">Public Visitor</span></td>
+                <td>Pengunjung umum &amp; calon peserta</td>
+                <td>Akses baca ke 9 halaman publik dalam Bahasa Indonesia maupun Inggris (ISR/CDN), pencarian jadwal, unduh buku program PDF.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-gold">Participant / Author</span></td>
+                <td>Dokter spesialis anak, residen, peneliti</td>
+                <td>Registrasi, pembayaran, unduh invoice &amp; QR E-Ticket, unggah abstrak ilmiah, dan pantau status review milik sendiri (validasi kepemilikan/anti-IDOR).</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-blue">Scientific Reviewer</span></td>
+                <td>Panel pakar medis penilai abstrak</td>
+                <td>Melihat &amp; mengunduh abstrak yang ditugaskan via <em>Pre-signed URL</em> (mendukung <em>double-blind review</em>), memberi skor dan catatan revisi.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-green">Finance Officer</span></td>
+                <td>Tim bendahara &amp; rekonsiliasi</td>
+                <td>Melihat laporan transaksi, inspeksi log webhook, rekonsiliasi multi-mata uang, dan melakukan <em>manual override</em> status bayar dengan audit log.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-gold">Check-in Officer</span></td>
+                <td>Petugas registrasi ulang di lokasi</td>
+                <td>Akses khusus modul pemindai QR Code (kamera browser HP/tablet) dan pencarian cepat peserta untuk <em>check-in</em> hari-H.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-navy">Event Admin</span></td>
+                <td>Admin sekretariat &amp; operasional acara</td>
+                <td>Mengelola konten CMS bilingual ID/EN (jadwal, speaker, sponsor, venue), menjawab inquiry, memantau data peserta, dan mengirim ulang e-ticket.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-red">Super Administrator</span></td>
+                <td>Administrator IT &amp; pimpinan proyek</td>
+                <td>Kontrol penuh seluruh modul, manajemen user &amp; matriks RBAC, konfigurasi payment/gateway, inspeksi <em>Audit Trail Logs</em>, serta <em>ISR revalidation</em> manual.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4 -->
+      <section id="sec-4" class="card">
+        <div class="section-eyebrow">Bagian 04</div>
+        <h2>Struktur Halaman Publik (Sitemap) &amp; Spesifikasi Modul</h2>
+        <p>
+          Situs publik dibangun dengan <strong>Next.js App Router</strong> terdiri dari <strong>1 Halaman Utama (Home)</strong> dan <strong>8 Halaman Turunan</strong>. Setiap halaman wajib menyediakan <strong>tombol pilihan bahasa Indonesia (ID) &amp; Inggris (EN)</strong> pada navigasi global, penyesuaian format tanggal/angka lokal, serta konversi zona waktu otomatis (<em>Timezone-Aware</em>).
+        </p>
+
+        <div class="page-grid">
+          <div class="page-card accent-gold">
+            <h4>01. Home / Beranda</h4>
+            <ul>
+              <li><strong>Global Bar:</strong> Navigasi utama + <strong>Language Switcher (ID | EN)</strong> + pemilih zona waktu.</li>
+              <li><strong>Hero Event:</strong> Judul konferensi, tanggal, lokasi, dan <em>real-time countdown timer</em> (terlokalisasi ID/EN).</li>
+              <li><strong>Primary CTA &amp; Highlights:</strong> Tombol <em>Register / Daftar</em> &amp; <em>Submit Abstract / Kirim Abstrak</em>, ringkasan agenda, <em>Keynote Speakers</em>, dan <em>Tier</em> Sponsor.</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>02. About Us / Tentang Kami</h4>
+            <ul>
+              <li>Latar belakang ilmiah dan tujuan konferensi pediatri Asia-Pasifik dalam versi ID &amp; EN.</li>
+              <li>Profil organisasi penyelenggara &amp; asosiasi medis mitra.</li>
+              <li>Sambutan Ketua Panitia (<em>Welcome Message</em>) &amp; struktur komite ilmiah/pelaksana.</li>
+            </ul>
+          </div>
+
+          <div class="page-card accent-gold">
+            <h4>03. Scientific Program / Program Ilmiah</h4>
+            <ul>
+              <li>Jadwal harian interaktif (<em>Symposium, Plenary, Workshop</em>) dengan filter hari, ruangan, dan topik dalam ID &amp; EN.</li>
+              <li>Konversi zona waktu otomatis (waktu lokal venue vs waktu lokal browser peserta menggunakan <code>Intl.DateTimeFormat</code>).</li>
+              <li>Tombol unduh buku program lengkap dalam format PDF terkompresi via CDN.</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>04. Speakers / Pembicara</h4>
+            <ul>
+              <li>Direktori pembicara &amp; moderator dengan filter negara dan bidang subspesialisasi anak.</li>
+              <li>Kartu &amp; modal profil: Foto (WebP/AVIF via <code>next/image</code>), nama lengkap, gelar, institusi, negara, biografi singkat (ID/EN), dan topik presentasi.</li>
+            </ul>
+          </div>
+
+          <div class="page-card accent-gold">
+            <h4>05. Registration / Registrasi</h4>
+            <ul>
+              <li>Formulir pendaftaran responsif multi-langkah (validasi <code>React Hook Form</code> + <code>Zod</code> dengan pesan error terlokalisasi ID/EN).</li>
+              <li>Kalkulasi tarif otomatis berdasarkan kategori peserta (<em>International Delegate, Local Specialist, Resident/Nurse</em>) dan periode (<em>Early Bird / Regular / Onsite</em>).</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>06. Abstract / Abstrak</h4>
+            <ul>
+              <li>Panduan penulisan abstrak (<em>Author Guidelines</em> ID/EN), template dokumen, dan batas tanggal penting.</li>
+              <li>Portal unggah file abstrak (PDF/DOCX) dengan pilihan kategori presentasi (<em>Oral / E-Poster</em>).</li>
+              <li>Pelacakan status secara <em>real-time</em>: <code>Submitted</code>, <code>Under Review</code>, <code>Revision Required</code>, <code>Accepted</code>, atau <code>Rejected</code>.</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>07. Sponsorship / Sponsor</h4>
+            <ul>
+              <li>Rincian paket kemitraan (<em>Platinum, Gold, Silver, Exhibitor</em>) beserta manfaatnya (ID/EN).</li>
+              <li>Denah interaktif area <em>Exhibition &amp; Booth</em> dan status ketersediaan booth.</li>
+              <li>Formulir pengajuan minat sponsor &amp; unduh <em>Sponsorship Prospectus</em>.</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>08. Venue &amp; Accommodation / Lokasi</h4>
+            <ul>
+              <li>Alamat lengkap lokasi konferensi &amp; integrasi peta interaktif.</li>
+              <li>Daftar hotel rekomendasi beserta jarak ke venue dan kode promo tarif khusus peserta.</li>
+              <li>Panduan transportasi bandara, informasi visa kunjungan, dan panduan kota (ID/EN).</li>
+            </ul>
+          </div>
+
+          <div class="page-card">
+            <h4>09. Contact Us / Hubungi Kami</h4>
+            <ul>
+              <li>Informasi kontak sekretariat resmi, jam operasional layanan (dengan zona waktu), alamat email, dan tombol <em>Quick Chat WhatsApp</em>.</li>
+              <li>Formulir pertanyaan (<em>Inquiry Form</em> bilingual) yang dilindungi <strong>Cloudflare Turnstile</strong> dan <em>rate limiting</em>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5 -->
+      <section id="sec-5" class="card">
+        <div class="section-eyebrow">Bagian 05</div>
+        <h2>Spesifikasi Halaman Admin &amp; Administrator (Next.js Admin Portal)</h2>
+        <p>
+          Seluruh operasional <em>back-office</em> dibangun pada aplikasi/rute terisolasi (<code>admin.domain.org</code> atau <code>/admin</code>) menggunakan <strong>Next.js + Shadcn UI + TanStack Table</strong>. Antarmuka panel Admin &amp; Administrator juga dilengkapi <strong>Language Switcher (ID | EN)</strong> di seluruh halamannya agar nyaman bagi panitia lokal maupun <em>reviewer</em> internasional.
+        </p>
+
+        <div class="page-grid">
+          <div class="page-card admin-card accent-gold">
+            <h4>
+              <span>A1. Executive Analytics Dashboard</span>
+              <span class="badge badge-navy">All Internal Roles</span>
+            </h4>
+            <ul>
+              <li>Ringkasan KPI real-time: total pendaftar berdasarkan negara (Asia-Pasifik vs Global), rasio status bayar (<code>PAID</code> vs <code>PENDING</code>), serta total pemasukan per mata uang (IDR &amp; USD).</li>
+              <li>Grafik tren pendaftaran harian, sisa kuota per kategori tiket/workshop, statistik abstrak masuk, dan metrik kehadiran <em>check-in</em> hari-H.</li>
+            </ul>
+          </div>
+
+          <div class="page-card admin-card">
+            <h4>
+              <span>A2. Manajemen User, RBAC &amp; Audit Logs</span>
+              <span class="badge badge-red">Super Administrator</span>
+            </h4>
+            <ul>
+              <li>Halaman pengelolaan akun internal panitia, <em>reviewer</em>, serta pencarian akun peserta.</li>
+              <li>Matriks izin akses granular (RBAC) per modul dan penegakan status <strong>MFA/2FA (TOTP)</strong> wajib bagi seluruh staf.</li>
+              <li>Halaman inspeksi <strong>Audit Trail Logs</strong> (<em>append-only</em>) untuk melacak perubahan status pembayaran, unduhan abstrak, dan <em>manual check-in</em> beserta IP &amp; stempel waktu.</li>
+            </ul>
+          </div>
+
+          <div class="page-card admin-card">
+            <h4>
+              <span>A3. CMS Konten Bilingual (ID/EN) &amp; Sekretariat</span>
+              <span class="badge badge-navy">Event Admin</span>
+            </h4>
+            <ul>
+              <li><strong>Bilingual Content Editor:</strong> Setiap formulir CRUD (Program Ilmiah, Profil Pembicara, About Us, Sponsor, Venue) menyediakan tab terpisah <strong>[Bahasa Indonesia]</strong> dan <strong>[English]</strong> sehingga Event Admin dapat mengisi dan memperbarui kedua bahasa dari satu layar.</li>
+              <li><strong>Auto ISR Revalidation:</strong> Setiap penyimpanan data di NestJS otomatis memanggil webhook <code>revalidateTag()</code> Next.js dan Cloudflare Purge API untuk kedua rute <code>/id/*</code> dan <code>/en/*</code> secara serentak.</li>
+            </ul>
+          </div>
+
+          <div class="page-card admin-card accent-gold">
+            <h4>
+              <span>A4. Kontrol Registrasi, Keuangan &amp; Tiket</span>
+              <span class="badge badge-green">Finance &amp; Admin</span>
+            </h4>
+            <ul>
+              <li><strong>Tarif &amp; Kuota:</strong> Pengaturan kategori tiket (nama ID/EN), harga IDR/USD, jadwal otomatis <em>Early Bird / Regular</em>, dan batas kuota.</li>
+              <li><strong>Rekonsiliasi &amp; Webhook:</strong> Monitoring status transaksi, inspeksi <em>payload webhook</em> gateway, dan fitur <strong>Manual Payment Verification</strong> (wajib lampirkan bukti &amp; catatan audit).</li>
+              <li><strong>Kontrol Peserta:</strong> Pencarian instan peserta, ubah data gelar sertifikat, dan tombol <strong>Resend E-Ticket</strong> satu klik via antrean BullMQ.</li>
+            </ul>
+          </div>
+
+          <div class="page-card admin-card">
+            <h4>
+              <span>A5. Manajemen Abstrak &amp; Portal Reviewer</span>
+              <span class="badge badge-blue">Komite Ilmiah &amp; Reviewer</span>
+            </h4>
+            <ul>
+              <li><strong>Distribusi Naskah:</strong> Admin ilmiah menugaskan abstrak masuk ke 2–3 <em>reviewer</em> sesuai subspesialisasi (mendukung mode <em>double-blind</em>).</li>
+              <li><strong>Penilaian &amp; Keputusan:</strong> Formulir skor terstruktur (UI mendukung ID/EN bagi reviewer asing), unduh naskah aman via <em>Pre-signed URL</em> (15 menit), dan publikasi hasil akhir yang memicu email notifikasi otomatis sesuai bahasa peserta.</li>
+            </ul>
+          </div>
+
+          <div class="page-card admin-card accent-gold">
+            <h4>
+              <span>A6. Onsite QR Scanner &amp; Check-in Desk</span>
+              <span class="badge badge-gold">Check-in Officer</span>
+            </h4>
+            <ul>
+              <li><strong>Browser QR Scanner (PWA-Ready):</strong> Halaman pemindai kamera responsif (<code>html5-qrcode</code> / <code>@zxing/browser</code>) di HP/tablet panitia tanpa instalasi aplikasi native.</li>
+              <li><strong>Validasi Atomik (&lt;100ms):</strong> Menampilkan layar konfirmasi hijau (<strong>VALID</strong>) atau peringatan merah (<strong>DUPLIKAT</strong> beserta jam &amp; nama petugas pemindai pertama).</li>
+              <li><strong>Manual Check-in &amp; Cadangan:</strong> Pencarian manual nama/nomor registrasi bila ponsel peserta mati, plus cache cadangan terenkripsi untuk antisipasi gangguan jaringan venue.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6 -->
+      <section id="sec-6" class="card">
+        <div class="section-eyebrow">Bagian 06</div>
+        <h2>Alur Inti: Registrasi, Pembayaran &amp; E-Ticket</h2>
+        <p>
+          Alur pendaftaran dirancang sepenuhnya otomatis dari pengisian formulir hingga pemindaian tiket di pintu masuk lokasi acara. Seluruh antarmuka langkah pendaftaran, email instruksi pembayaran ulang, invoice, hingga PDF E-Ticket otomatis menyesuaikan bahasa pilihan peserta (<strong>ID atau EN</strong>).
+        </p>
+
+        <div class="flow-grid">
+          <div class="flow-step">
+            <div class="step-num">1</div>
+            <h4>Isi Formulir</h4>
+            <p>Input nama lengkap &amp; gelar (untuk sertifikat), email, negara, institusi/RS, dan nomor kontak (UI ID/EN).</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">2</div>
+            <h4>Pilih Kategori</h4>
+            <p>Pilih tipe delegasi &amp; workshop tambahan. Sistem menghitung total biaya (IDR / USD).</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">3</div>
+            <h4>Pembayaran</h4>
+            <p>Redirect/modal ke Payment Gateway (Virtual Account, Kartu Kredit Internasional, QRIS).</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">4</div>
+            <h4>Verifikasi</h4>
+            <p>Callback/Webhook gateway ke NestJS memvalidasi HMAC signature lalu memperbarui status menjadi <code>PAID</code>.</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">5</div>
+            <h4>E-Ticket Terbit</h4>
+            <p>BullMQ worker menerbitkan nomor registrasi unik, PDF invoice &amp; QR Code (sesuai bahasa peserta) via AWS SES.</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">6</div>
+            <h4>Check-in Lokasi</h4>
+            <p>Panitia memindai QR Code peserta; status kehadiran &amp; timestamp tercatat waktu nyata.</p>
+          </div>
+        </div>
+
+        <div class="alert-pair">
+          <div class="alert-box alert-danger">
+            <strong>Penanganan Kondisi Pembayaran Gagal / Expired:</strong><br />
+            Jika pembayaran gagal atau melewati batas waktu (<em>expired</em>), status registrasi tetap bertahan di <code>PENDING_PAYMENT</code> (data peserta tidak dihapus). Worker BullMQ otomatis mengirim email (dalam bahasa pilihan peserta) berisi tautan <em>Retry Payment</em> agar peserta dapat memilih ulang metode pembayaran tanpa mengisi formulir dari awal.
+          </div>
+          <div class="alert-box alert-success">
+            <strong>Kontrol Penuh Panitia (Admin Portal):</strong><br />
+            Melalui panel Admin Next.js, panitia dapat mencari peserta berdasarkan nama/email/nomor registrasi, memeriksa log transaksi &amp; webhook, melakukan konfirmasi pembayaran manual (dengan bukti &amp; audit trail), mengirim ulang email E-Ticket, serta melakukan <em>check-in</em> manual.
+          </div>
+        </div>
+
+        <h3>Spesifikasi Teknis E-Ticket &amp; Anti-Duplicate Check-in</h3>
+        <ul>
+          <li><strong>Payload QR Code:</strong> Berisi token acak kriptografis (UUIDv4 + HMAC-SHA256 signature), bukan ID berurutan, sehingga tidak dapat dipalsukan atau ditebak.</li>
+          <li><strong>Validasi Atomik Check-in:</strong> Saat QR dipindai, endpoint NestJS menggunakan operasi atomik Redis (<code>SET key value NX EX</code>) sebelum menulis ke PostgreSQL untuk memastikan satu tiket tidak dapat dipindai dua kali secara bersamaan pada gerbang berbeda.</li>
+        </ul>
+      </section>
+
+      <!-- Section 7 -->
+      <section id="sec-7" class="card">
+        <div class="section-eyebrow">Bagian 07</div>
+        <h2>Arsitektur Skalabilitas &amp; Performa (1.000–5.000 CCU)</h2>
+        <p>
+          Karena Node.js berjalan pada <em>single-threaded Event Loop</em>, kunci ketahanan <strong>Next.js + NestJS pada 5.000 CCU</strong> terletak pada pemisahan trafik baca ke Edge CDN per lokal bahasa (<code>/en/*</code> &amp; <code>/id/*</code>), penggunaan adapter <strong>Fastify</strong>, <em>horizontal scaling</em> multi-instance, dan pemindahan seluruh proses berat ke <strong>BullMQ Workers</strong>.
+        </p>
+
+        <div class="arch-diagram">
+          <div class="arch-tier">
+            <div class="arch-tier-title">Layer 1 — Global Edge &amp; Security (Asia-Pacific PoPs)</div>
+            <div class="arch-nodes">
+              <div class="arch-node">Cloudflare CDN + WAF + DDoS L3–L7</div>
+              <div class="arch-node">Rate Limiting &amp; Turnstile Bot Protection</div>
+              <div class="arch-node">Next.js Edge / ISR Cache per Locale (/id/* &amp; /en/*)</div>
+            </div>
+          </div>
+          <div class="arch-arrow">&darr; Hanya Trafik Dinamis &amp; Transaksi (300–800 RPS) yang Masuk ke Klaster API &darr;</div>
+          <div class="arch-tier">
+            <div class="arch-tier-title">Layer 2 — Stateless Compute Cluster (Region Singapore)</div>
+            <div class="arch-nodes">
+              <div class="arch-node">Load Balancer (HTTPS TLS 1.3 Termination)</div>
+              <div class="arch-node">Next.js Server Nodes (2x Auto-Scale)</div>
+              <div class="arch-node">NestJS + Fastify API Cluster (2–4 Instances)</div>
+            </div>
+          </div>
+          <div class="arch-arrow">&darr; Connection Pooling &amp; Non-Blocking Asynchronous Offloading &darr;</div>
+          <div class="arch-tier">
+            <div class="arch-tier-title">Layer 3 — Data, Queue Workers &amp; Storage Tier</div>
+            <div class="arch-nodes">
+              <div class="arch-node">PgBouncer &rarr; PostgreSQL Primary (+ Read Replica)</div>
+              <div class="arch-node">Redis Cluster (Cache, Session, Check-in Atomic Lock)</div>
+              <div class="arch-node">BullMQ Dedicated Workers (PDF Ticket, AWS SES, ClamAV)</div>
+              <div class="arch-node">Cloudflare R2 Private Bucket (Abstrak &amp; E-Ticket)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert-info">
+          <strong>5 Syarat Wajib Non-Negotiable untuk 5.000 CCU pada Stack Ini:</strong> (1) Halaman publik wajib ISR/SSG terpisah untuk <code>/id</code> dan <code>/en</code>, bukan SSR murni per-request; (2) NestJS wajib memakai adapter <strong>Fastify</strong>; (3) Generasi PDF, email, dan antivirus scan wajib di <strong>BullMQ Worker</strong> terpisah; (4) Minimal 2–4 instance NestJS di belakang Load Balancer; (5) Wajib memakai <strong>PgBouncer</strong> di depan PostgreSQL.
+        </div>
+      </section>
+
+      <!-- Section 8 -->
+      <section id="sec-8" class="card">
+        <div class="section-eyebrow">Bagian 08</div>
+        <h2>High-Level Database Schema (PostgreSQL)</h2>
+        <p>
+          Skema relasional dikelola melalui migrasi terstruktur (<strong>Prisma</strong> atau <strong>Drizzle ORM</strong>) dengan dukungan preferensi bahasa pengguna (<code>preferred_locale</code>) dan kolom konten dwibahasa (<code>JSONB</code> <code>{"en": "...", "id": "..."}</code> atau kolom pasangan <code>_en</code>/<code>_id</code>) untuk konten dinamis CMS.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Tabel</th>
+                <th>Kolom Kunci &amp; Tipe Data</th>
+                <th>Relasi &amp; Catatan Indeks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>users</code></td>
+                <td><code>id (UUID)</code>, <code>name</code>, <code>title_prefix</code>, <code>title_suffix</code>, <code>email (UNIQUE)</code>, <code>password_hash</code>, <code>role</code>, <code>preferred_locale (en/id)</code>, <code>country_code</code>, <code>institution</code>, <code>phone</code>, <code>mfa_secret</code></td>
+                <td>Menyimpan akun peserta, author, reviewer, admin, dan administrator beserta preferensi bahasa email/UI. Indeks pada <code>email</code> dan <code>country_code</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ticket_categories</code></td>
+                <td><code>id</code>, <code>name_i18n (JSONB)</code>, <code>delegate_type</code>, <code>currency (IDR/USD)</code>, <code>price</code>, <code>quota</code>, <code>valid_from</code>, <code>valid_until</code>, <code>is_active</code></td>
+                <td>Mengatur nama kategori bilingual (ID/EN), tarif <em>Early Bird</em>, <em>Regular</em>, dan kuota per delegasi.</td>
+              </tr>
+              <tr>
+                <td><code>registrations</code></td>
+                <td><code>id (UUID)</code>, <code>reg_number (UNIQUE)</code>, <code>user_id (FK)</code>, <code>category_id (FK)</code>, <code>status</code>, <code>total_amount</code>, <code>currency</code></td>
+                <td>Status: <code>DRAFT</code>, <code>PENDING_PAYMENT</code>, <code>PAID</code>, <code>CANCELLED</code>. Indeks komposit pada <code>(status, created_at)</code>.</td>
+              </tr>
+              <tr>
+                <td><code>payments</code></td>
+                <td><code>id (UUID)</code>, <code>registration_id (FK)</code>, <code>gateway</code>, <code>external_ref (UNIQUE)</code>, <code>method</code>, <code>amount</code>, <code>status</code>, <code>paid_at</code></td>
+                <td>Mendukung multi-attempt pembayaran per satu registrasi jika percobaan sebelumnya gagal/expired.</td>
+              </tr>
+              <tr>
+                <td><code>payment_webhook_logs</code></td>
+                <td><code>id</code>, <code>gateway</code>, <code>idempotency_key (UNIQUE)</code>, <code>payload (JSONB)</code>, <code>signature_valid (BOOL)</code>, <code>processed_at</code></td>
+                <td>Menjamin setiap notifikasi callback payment gateway hanya diproses tepat satu kali.</td>
+              </tr>
+              <tr>
+                <td><code>e_tickets</code></td>
+                <td><code>id (UUID)</code>, <code>registration_id (UNIQUE FK)</code>, <code>qr_token_hash (UNIQUE)</code>, <code>pdf_storage_path</code>, <code>issued_at</code>, <code>checked_in_at</code>, <code>checked_in_by (FK)</code></td>
+                <td>Satu tiket aktif per registrasi lunas. Indeks hash pada <code>qr_token_hash</code> untuk lookup instan.</td>
+              </tr>
+              <tr>
+                <td><code>abstracts</code></td>
+                <td><code>id (UUID)</code>, <code>user_id (FK)</code>, <code>abstract_code (UNIQUE)</code>, <code>title</code>, <code>topic_track</code>, <code>presentation_type</code>, <code>file_path</code>, <code>file_checksum</code>, <code>status</code></td>
+                <td>Menyimpan metadata abstrak ilmiah; file fisik berada di <em>private object storage</em> R2/S3.</td>
+              </tr>
+              <tr>
+                <td><code>abstract_reviews</code></td>
+                <td><code>id</code>, <code>abstract_id (FK)</code>, <code>reviewer_id (FK)</code>, <code>score</code>, <code>recommendation</code>, <code>comments</code>, <code>reviewed_at</code></td>
+                <td>Mendukung penugasan multi-reviewer per satu naskah abstrak.</td>
+              </tr>
+              <tr>
+                <td><code>scientific_sessions</code></td>
+                <td><code>id</code>, <code>day_date</code>, <code>start_time_utc</code>, <code>end_time_utc</code>, <code>room_name</code>, <code>session_type</code>, <code>title_i18n (JSONB)</code>, <code>description_i18n (JSONB)</code></td>
+                <td>Waktu disimpan dalam UTC (<em>timezone-aware</em>); judul &amp; deskripsi mendukung versi ID dan EN.</td>
+              </tr>
+              <tr>
+                <td><code>cms_contents</code></td>
+                <td><code>id</code>, <code>page_slug</code>, <code>section_key</code>, <code>content_en (JSONB)</code>, <code>content_id (JSONB)</code>, <code>updated_by (FK)</code>, <code>updated_at</code></td>
+                <td>Menyimpan konten dinamis halaman publik (About Us, Sponsor, Venue, Sambutan Ketua) dalam kedua bahasa.</td>
+              </tr>
+              <tr>
+                <td><code>audit_logs</code></td>
+                <td><code>id</code>, <code>actor_id (FK)</code>, <code>action</code>, <code>entity_type</code>, <code>entity_id</code>, <code>old_values (JSONB)</code>, <code>new_values (JSONB)</code>, <code>ip_address</code>, <code>created_at</code></td>
+                <td>Tabel <em>append-only</em> mencatat seluruh perubahan status pembayaran, resend tiket, dan check-in manual.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 9 -->
+      <section id="sec-9" class="card">
+        <div class="section-eyebrow">Bagian 09</div>
+        <h2>Arsitektur Keamanan, Kepatuhan &amp; Disaster Recovery</h2>
+        <p>
+          Pada arsitektur <em>decoupled</em> (Next.js + NestJS API), pengamanan ekstra wajib diterapkan pada lapisan komunikasi API, manajemen token/sesi, validasi input, dan perlindungan perimeter:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Domain Keamanan</th>
+                <th>Mekanisme &amp; Kontrol Wajib</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Perimeter &amp; API Hardening</strong></td>
+                <td>Cloudflare WAF (OWASP Core Rule Set), mitigasi DDoS L3–L7, <code>@nestjs/throttler</code> (Redis-backed rate limiting) pada <code>/auth/*</code>, <code>/registrations</code>, <code>/abstracts/upload</code>, dan <code>/check-in</code>. Kebijakan <strong>CORS strict whitelist</strong> (hanya mengizinkan domain resmi frontend) serta security headers (<code>@fastify/helmet</code>, CSP, HSTS).</td>
+              </tr>
+              <tr>
+                <td><strong>Autentikasi &amp; Sesi</strong></td>
+                <td>Access Token berumur pendek + Refresh Token rotation yang disimpan <strong>eksklusif di <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code> cookie</strong> (dilarang menyimpan token di <code>localStorage</code> untuk mencegah pencurian XSS). Password di-hash dengan <strong>Argon2id</strong>; MFA/2FA wajib untuk seluruh akun Admin, Administrator &amp; Reviewer.</td>
+              </tr>
+              <tr>
+                <td><strong>Validasi Input &amp; Anti-Injection</strong></td>
+                <td>Seluruh payload request wajib melewati <strong>NestJS Global ValidationPipe</strong> (<code>whitelist: true</code>, <code>forbidNonWhitelisted: true</code>) dan skema <code>Zod</code>, ditambah query terparameterisasi dari Prisma/Drizzle untuk memblokir SQL Injection &amp; Mass Assignment.</td>
+              </tr>
+              <tr>
+                <td><strong>Keamanan Pembayaran</strong></td>
+                <td>Aplikasi tidak pernah menyimpan nomor kartu kredit (<em>PCI-DSS SAQ-A</em> via hosted checkout/tokenization). Endpoint webhook NestJS membaca <em>raw body</em> untuk verifikasi tanda tangan kriptografis (HMAC-SHA256) serta IP Whitelist gateway.</td>
+              </tr>
+              <tr>
+                <td><strong>Keamanan Upload Abstrak</strong></td>
+                <td>Validasi <em>MIME-type</em> asli (magic bytes check), batas ukuran maks 10 MB, pemindaian antivirus/malware (ClamAV di BullMQ worker) sebelum file dipindahkan ke bucket privat R2/S3, serta unduhan eksklusif melalui <strong>Pre-signed URL</strong> berdurasi 15 menit.</td>
+              </tr>
+              <tr>
+                <td><strong>Privasi Data &amp; Disaster Recovery</strong></td>
+                <td>Kepatuhan <strong>UU PDP &amp; GDPR</strong> (explicit consent dalam ID &amp; EN, PII masking pada structured logs <code>Pino</code>, hak ekspor/hapus data). Backup PostgreSQL harian + Point-in-Time Recovery (RPO &le; 15 menit, RTO &le; 1 jam) dan mode cadangan check-in offline untuk venue.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 10 -->
+      <section id="sec-10" class="card">
+        <div class="section-eyebrow">Bagian 10</div>
+        <h2>Strategi Pengujian &amp; Load Test (5.000 CCU)</h2>
+        <ul>
+          <li><strong>Load &amp; Stress Testing (k6):</strong> Simulasi bertahap 1.000 hingga 5.000 <em>virtual users</em> dari beberapa region Asia-Pasifik (Singapura, Tokyo, Jakarta, Sydney) — 85% mengakses halaman publik Next.js (<code>/en/*</code> &amp; <code>/id/*</code>) dan 15% melakukan transaksi registrasi, simulasi webhook, dan pemindaian QR secara paralel.</li>
+          <li><strong>Node.js Event Loop &amp; Memory Profiling:</strong> Pemantauan metrik <em>Event Loop Lag</em> (&lt; 50ms), <em>heap memory</em>, dan rasio <em>queue backlog</em> BullMQ menggunakan Prometheus/Grafana atau OpenTelemetry selama simulasi beban puncak.</li>
+          <li><strong>Payment Sandbox &amp; Chaos Testing:</strong> Pengujian seluruh skenario pembayaran (sukses, gagal, kedaluwarsa, duplikasi webhook, dan keterlambatan jaringan) pada sandbox Xendit/Midtrans dan Stripe.</li>
+          <li><strong>Security &amp; Penetration Testing:</strong> Audit OWASP Top 10 &amp; OWASP API Security Top 10 (IDOR pada e-ticket/abstrak, BFLA/eskalasi hak akses Admin/Administrator, bypass CORS/CSRF, rate limit, dan uji manipulasi QR Code check-in).</li>
+          <li><strong>Bilingual (ID/EN) &amp; Cross-Device Responsive QA:</strong> Verifikasi kelengkapan terjemahan (<em>zero missing keys</em>), pencegahan teks terpotong/overflow pada tombol &amp; tabel antara Bahasa Indonesia dan Bahasa Inggris, serta pengujian kamera QR scanner di iOS Safari dan Android Chrome.</li>
+        </ul>
+      </section>
+
+      <!-- Section 11 -->
+      <section id="sec-11" class="card">
+        <div class="section-eyebrow">Bagian 11</div>
+        <h2>Phased Development Roadmap (Publik, API &amp; Admin/Administrator)</h2>
+        <p>
+          Rencana pengembangan dibagi menjadi 5 fase terukur yang memisahkan secara eksplisit antara deliverables sisi peserta/API (<strong>Next.js Public + NestJS</strong>) dan sisi pengelola (<strong>Halaman Admin &amp; Administrator</strong>), termasuk implementasi dwibahasa ID/EN sejak fondasi awal.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fase</th>
+                <th>Fokus Portal Publik &amp; Backend API (Next.js + NestJS)</th>
+                <th>Deliverables Halaman Admin &amp; Administrator</th>
+                <th>Kriteria Selesai (Milestone)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Fase 1:<br />Foundation, i18n &amp; Security</strong></td>
+                <td>
+                  <ul class="table-list">
+                    <li>Setup TypeScript Monorepo (Next.js + NestJS Fastify + shared Zod types) &amp; Docker CI/CD region Singapura.</li>
+                    <li>Konfigurasi routing bilingual <code>next-intl</code> (<code>/id</code> &amp; <code>/en</code>) + <code>nestjs-i18n</code>.</li>
+                    <li>Konfigurasi Cloudflare WAF/CDN, PostgreSQL + PgBouncer, Redis + BullMQ, dan Auth HttpOnly Cookie.</li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="table-list">
+                    <li><strong>Panel Administrator Inti (ID/EN):</strong> Halaman Manajemen User &amp; Matriks <strong>RBAC</strong> (<em>Super Administrator, Event Admin, Finance, Reviewer, Check-in</em>).</li>
+                    <li>Penegakan wajib <strong>MFA/2FA (TOTP)</strong> bagi seluruh staf internal.</li>
+                    <li>Halaman inspeksi <strong>Audit Trail Logs</strong> (<em>append-only</em>).</li>
+                  </ul>
+                </td>
+                <td>Environment <em>staging</em> aktif dengan TLS 1.3, routing <code>/id</code> &amp; <code>/en</code> berjalan, login Administrator terlindungi MFA, dan isolasi RBAC teruji.</td>
+              </tr>
+              <tr>
+                <td><strong>Fase 2:<br />Public Portal &amp; Bilingual CMS</strong></td>
+                <td>
+                  <ul class="table-list">
+                    <li>Implementasi 9 halaman publik responsif Next.js (ISR/SSG) lengkap dengan <strong>Global Language Switcher (ID | EN)</strong>.</li>
+                    <li>Konversi zona waktu otomatis (<em>timezone-aware</em>) dan unduh buku program PDF via CDN.</li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="table-list">
+                    <li><strong>Halaman Admin Konten Bilingual:</strong> Editor tab <strong>[ID] / [EN]</strong> untuk Jadwal Program, Pembicara, About Us, Sponsor, Booth, dan Venue.</li>
+                    <li>Halaman <em>Inbox</em> pertanyaan <em>Contact Us</em> + pemicu otomatis <strong>On-Demand ISR Revalidation</strong> untuk kedua bahasa.</li>
+                  </ul>
+                </td>
+                <td>Seluruh 9 halaman publik dapat beralih mulus antara ID &amp; EN, dan konten dikelola mandiri oleh Event Admin dengan auto-purge CDN.</td>
+              </tr>
+              <tr>
+                <td><strong>Fase 3:<br />Registration, Payment &amp; E-Ticket</strong></td>
+                <td>
+                  <ul class="table-list">
+                    <li>Formulir registrasi multi-langkah (ID/EN, IDR/USD) &amp; integrasi dual gateway (Xendit/Midtrans + Stripe).</li>
+                    <li>Endpoint webhook NestJS (raw-body HMAC + idempotency key).</li>
+                    <li>BullMQ worker untuk generasi PDF E-Ticket/Invoice &amp; email AWS SES sesuai bahasa pilihan peserta.</li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="table-list">
+                    <li><strong>Halaman Admin Keuangan &amp; Kontrol Panitia:</strong> Manajemen kategori tiket (ID/EN), tarif <em>Early Bird/Regular</em>, &amp; kuota.</li>
+                    <li>Monitoring transaksi, inspeksi log <em>webhook</em>, dan fitur <strong>Manual Payment Verification</strong> (<em>Finance Officer</em>).</li>
+                    <li>Pencarian peserta &amp; tombol <strong>Resend E-Ticket</strong> satu klik.</li>
+                  </ul>
+                </td>
+                <td>Alur registrasi hingga e-ticket bilingual lulus uji <em>sandbox</em> &amp; failure recovery, serta Admin/Finance dapat melakukan verifikasi manual.</td>
+              </tr>
+              <tr>
+                <td><strong>Fase 4:<br />Abstract &amp; Onsite Check-in</strong></td>
+                <td>
+                  <ul class="table-list">
+                    <li>Portal unggah abstrak peserta (ID/EN, magic bytes check, BullMQ ClamAV scan, R2 <em>private bucket</em>).</li>
+                    <li>Pelacakan status <em>review</em> abstrak secara <em>real-time</em> di dasbor peserta.</li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="table-list">
+                    <li><strong>Admin Komite Ilmiah:</strong> Distribusi naskah ke reviewer (<em>double-blind</em>) &amp; publikasi keputusan akhir.</li>
+                    <li><strong>Portal Reviewer (ID/EN):</strong> Halaman penilaian skor &amp; unduh naskah via <em>Pre-signed URL</em>.</li>
+                    <li><strong>Halaman Check-in Officer:</strong> Pemindai QR Code kamera browser (PWA-ready) + <em>manual check-in</em>.</li>
+                  </ul>
+                </td>
+                <td>Siklus <em>submit–review–decision</em> abstrak berjalan lancar, dan validasi atomik QR Code merespons di bawah 100ms.</td>
+              </tr>
+              <tr>
+                <td><strong>Fase 5:<br />Load Test, Pentest &amp; Go-Live</strong></td>
+                <td>
+                  <ul class="table-list">
+                    <li>Eksekusi <em>load test</em> k6 (1.000–5.000 CCU) pada rute <code>/id</code> &amp; <code>/en</code> + profiling Event Loop Node.js.</li>
+                    <li>QA kelengkapan terjemahan ID/EN, <em>Penetration testing</em> OWASP API Top 10, &amp; peluncuran produksi.</li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="table-list">
+                    <li><strong>UAT Operasional Panitia:</strong> <em>Penetration testing</em> khusus isolasi RBAC &amp; endpoint Admin/Administrator.</li>
+                    <li>Simulasi lapangan <em>check-in</em> multi-perangkat (HP/tablet) &amp; uji mode cadangan offline.</li>
+                    <li>Pelatihan panitia &amp; serah terima buku panduan Admin/Administrator (ID/EN).</li>
+                  </ul>
+                </td>
+                <td>Lulus target 5.000 CCU (<em>error rate</em> &lt; 0,1%, Event Loop lag &lt; 50ms), zero missing translation, dan bebas temuan keamanan kritikal.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>
