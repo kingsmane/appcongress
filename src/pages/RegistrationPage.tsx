@@ -1,4 +1,4 @@
-﻿import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ScannableQrSvg } from '../components/EditorialVisuals';
 import { SubpageBanner } from '../components/SubpageBanner';
@@ -49,10 +49,15 @@ export function RegistrationPage({
   const [currency, setCurrency] = useState<Currency>(preselectedCurrency || (locale === 'id' ? 'IDR' : 'USD'));
   const [workshopIds, setWorkshopIds] = useState<string[]>([]);
 
-  const [gateway, setGateway] = useState<'Xendit' | 'Stripe' | 'Midtrans'>(currency === 'IDR' ? 'Xendit' : 'Stripe');
+  const [gateway, setGateway] = useState<'Xendit' | 'Stripe' | 'Midtrans'>(currency === 'IDR' ? 'Midtrans' : 'Stripe');
   const [paymentMethod, setPaymentMethod] = useState(
     currency === 'IDR' ? 'Virtual Account (BCA / Mandiri)' : 'International Card (Visa / Mastercard)',
   );
+  const [gatewayConfig, setGatewayConfig] = useState<{
+    midtransEnabled: boolean;
+    midtransIsProduction: boolean;
+    stripeEnabled: boolean;
+  }>({ midtransEnabled: false, midtransIsProduction: false, stripeEnabled: false });
 
   const [activeReg, setActiveReg] = useState<RegistrationRecord | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,8 +73,17 @@ export function RegistrationPage({
   }, [preselectedCategoryId, preselectedCurrency]);
 
   useEffect(() => {
+    fetch('/api/payments/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setGatewayConfig(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (currency === 'IDR') {
-      setGateway('Xendit');
+      setGateway('Midtrans');
       setPaymentMethod('Virtual Account (BCA / Mandiri)');
     } else {
       setGateway('Stripe');
@@ -96,6 +110,32 @@ export function RegistrationPage({
 
   function toggleWorkshop(id: string) {
     setWorkshopIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function handleLiveGatewayCheckout(reg: RegistrationRecord) {
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const endpoint =
+        reg.currency === 'IDR' ? '/api/payments/midtrans/create' : '/api/payments/stripe/create';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registrationNumber: reg.registrationNumber }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Could not initialize payment checkout session.');
+      }
+      const targetUrl = json.redirectUrl || json.url;
+      if (!targetUrl) {
+        throw new Error('Payment gateway did not return a checkout URL.');
+      }
+      window.location.href = targetUrl;
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to start live checkout');
+      setBusy(false);
+    }
   }
 
   function handleContinueStep2(e: FormEvent) {
@@ -772,6 +812,27 @@ export function RegistrationPage({
                       {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
 
                       <div className="flex flex-wrap items-center gap-3 pt-2">
+                        {((activeReg.currency === 'IDR' && gateway === 'Midtrans' && gatewayConfig.midtransEnabled) ||
+                          (activeReg.currency === 'USD' && gateway === 'Stripe' && gatewayConfig.stripeEnabled)) && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleLiveGatewayCheckout(activeReg)}
+                            className="inline-flex items-center gap-2 rounded-[5px] bg-[#1B1550] px-6 py-3 text-sm font-semibold text-white hover:bg-[#302072] disabled:opacity-60 cursor-pointer"
+                          >
+                            <CreditCard className="w-4 h-4 text-[#FDE449]" />
+                            <span>
+                              {activeReg.currency === 'IDR'
+                                ? locale === 'id'
+                                  ? 'Bayar via Midtrans (Resmi)'
+                                  : 'Pay via Midtrans (Live)'
+                                : locale === 'id'
+                                  ? 'Bayar via Stripe (Resmi)'
+                                  : 'Pay via Stripe (Live)'}
+                            </span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           disabled={busy}

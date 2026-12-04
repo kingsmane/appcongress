@@ -13,6 +13,13 @@ import {
   mapWebhookLog,
   mapWorkshop,
 } from './mappers.js';
+import {
+  createMidtransSnapTransaction,
+  createStripeCheckoutSession,
+  getPaymentGatewayConfig,
+  verifyMidtransWebhookSignature,
+  verifyStripeWebhookSignature,
+} from './payments.js';
 import type { AdminDashboardAnalytics, AdminRole, CmsContentState } from '../shared/types.js';
 
 dotenv.config();
@@ -246,6 +253,7 @@ function asyncHandler(fn: (req: Request, res: Response, next: NextFunction) => P
 }
 
 interface AuthenticatedRequest extends Request {
+  rawBody?: string;
   adminSession?: {
     token: string;
     actor: string;
@@ -256,7 +264,14 @@ interface AuthenticatedRequest extends Request {
 export function createApiApp(): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as AuthenticatedRequest).rawBody = buf.toString('utf8');
+      },
+    }),
+  );
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -297,6 +312,295 @@ export function createApiApp(): Express {
       } catch {
         return res.status(503).json({ status: 'degraded', database: 'disconnected', timestamp: new Date().toISOString() });
       }
+    }),
+  );
+
+  // ==================== PAYMENT GATEWAYS (MIDTRANS IDR & STRIPE USD) ====================
+
+  app.get('/api/payments/config', (_req, res) => {
+    res.json(getPaymentGatewayConfig());
+  });
+
+  app.post(
+    '/api/payments/midtrans/create',
+    rateLimit(15, 60_000),
+    asyncHandler(async (req, res) => {
+      const regNumber = typeof req.body?.registrationNumber === 'string' ? req.body.registrationNumber.trim() : '';
+      if (!regNumber) return res.status(400).json({ error: 'registrationNumber is required.' });
+
+      const reg = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { category: true, ticket: true },
+      });
+      if (!reg) return res.status(404).json({ error: 'Registration not found.' });
+      if (reg.status === 'PAID' && reg.ticket) {
+        return res.status(409).json({ error: 'Registration is already paid.' });
+      }
+      if (reg.currency !== 'IDR') {
+        return res.status(400).json({ error: 'Midtrans checkout is only available for IDR registrations.' });
+      }
+
+      const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+      const result = await createMidtransSnapTransaction({
+        orderId: reg.registrationNumber,
+        grossAmountIDR: reg.totalAmount,
+        customerName: `${reg.titlePrefix} ${reg.fullName}`.trim(),
+        customerEmail: reg.email,
+        customerPhone: reg.phone,
+        itemName: `APPC 2026 - ${reg.category.nameEn}`,
+        finishUrl: `${appUrl}/#/${reg.preferredLocale}/registration`,
+      });
+
+      return res.json(result);
+    }),
+  );
+
+  app.post(
+    '/api/payments/stripe/create',
+    rateLimit(15, 60_000),
+    asyncHandler(async (req, res) => {
+      const regNumber = typeof req.body?.registrationNumber === 'string' ? req.body.registrationNumber.trim() : '';
+      if (!regNumber) return res.status(400).json({ error: 'registrationNumber is required.' });
+
+      const reg = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { category: true, ticket: true },
+      });
+      if (!reg) return res.status(404).json({ error: 'Registration not found.' });
+      if (reg.status === 'PAID' && reg.ticket) {
+        return res.status(409).json({ error: 'Registration is already paid.' });
+      }
+      if (reg.currency !== 'USD') {
+        return res.status(400).json({ error: 'Stripe checkout is only available for USD registrations.' });
+      }
+
+      const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+      const result = await createStripeCheckoutSession({
+        registrationNumber: reg.registrationNumber,
+        amountUSD: reg.totalAmount,
+        customerEmail: reg.email,
+        itemName: `APPC 2026 - ${reg.category.nameEn}`,
+        successUrl: `${appUrl}/#/${reg.preferredLocale}/registration`,
+        cancelUrl: `${appUrl}/#/${reg.preferredLocale}/registration`,
+      });
+
+      return res.json(result);
+    }),
+  );
+
+  app.post(
+    '/api/webhooks/midtrans',
+    asyncHandler(async (req, res) => {
+      const body = req.body as Record<string, string | undefined>;
+      const orderId = String(body.order_id || '');
+      const statusCode = String(body.status_code || '');
+      const grossAmount = String(body.gross_amount || '');
+      const signatureKey = String(body.signature_key || '');
+      const txStatus = String(body.transaction_status || '');
+      const fraudStatus = String(body.fraud_status || '');
+      const paymentType = String(body.payment_type || 'Midtrans');
+      const txId = String(body.transaction_id || `${orderId}_${Date.now()}`);
+
+      const validSig = verifyMidtransWebhookSignature({ orderId, statusCode, grossAmount, signatureKey });
+      if (!validSig) {
+        return res.status(401).json({ error: 'Invalid Midtrans SHA-512 signature.' });
+      }
+
+      const idempotencyKey = `midtrans_${txId}_${txStatus}`;
+      const existingWh = await prisma.webhookLog.findUnique({ where: { idempotencyKey } });
+      if (existingWh) {
+        return res.json({ ok: true, duplicate: true });
+      }
+
+      const reg = await prisma.registration.findUnique({
+        where: { registrationNumber: orderId },
+        include: { ticket: true },
+      });
+      if (!reg) {
+        return res.status(404).json({ error: 'Registration not found for Midtrans order_id.' });
+      }
+
+      const isPaid = txStatus === 'settlement' || (txStatus === 'capture' && fraudStatus !== 'challenge');
+      const isExpired = txStatus === 'expire';
+      const isFailed = txStatus === 'deny' || txStatus === 'cancel';
+      const outcome: 'PAID' | 'EXPIRED' | 'FAILED' | 'PENDING' = isPaid
+        ? 'PAID'
+        : isExpired
+          ? 'EXPIRED'
+          : isFailed
+            ? 'FAILED'
+            : 'PENDING';
+
+      await prisma.$transaction(async (tx) => {
+        await tx.webhookLog.create({
+          data: {
+            id: `wh-${crypto.randomUUID()}`,
+            gateway: 'Midtrans',
+            idempotencyKey,
+            registrationNumber: reg.registrationNumber,
+            eventType: `midtrans.${txStatus}`,
+            signatureValid: true,
+            status: isPaid ? 'PROCESSED' : 'LOGGED',
+          },
+        });
+
+        await tx.payment.create({
+          data: {
+            id: `pay-${crypto.randomUUID()}`,
+            registrationId: reg.id,
+            registrationNumber: reg.registrationNumber,
+            gateway: 'Midtrans',
+            method: paymentType,
+            currency: reg.currency,
+            amount: reg.totalAmount,
+            status: outcome,
+            externalRef: txId,
+            paidAt: isPaid ? new Date() : null,
+          },
+        });
+
+        if (isPaid) {
+          if (!reg.ticket) {
+            const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+            await tx.eTicket.create({
+              data: {
+                id: ticketId,
+                registrationId: reg.id,
+                registrationNumber: reg.registrationNumber,
+                qrPayload: signTicketToken(reg.registrationNumber, ticketId),
+                locale: reg.preferredLocale,
+              },
+            });
+          }
+          await tx.registration.update({
+            where: { id: reg.id },
+            data: { status: 'PAID' },
+          });
+        }
+      });
+
+      await appendAudit(
+        'Midtrans Webhook',
+        'SYSTEM',
+        isPaid ? 'PAYMENT_VERIFIED_WEBHOOK' : `PAYMENT_${outcome}`,
+        'registration',
+        reg.registrationNumber,
+        `SHA-512 verified Midtrans callback (${txStatus} via ${paymentType}).`,
+        req,
+      );
+
+      return res.json({ ok: true });
+    }),
+  );
+
+  app.post(
+    '/api/webhooks/stripe',
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const rawBody = req.rawBody || JSON.stringify(req.body);
+      const sigHeader = req.headers['stripe-signature'] as string | undefined;
+      if (!verifyStripeWebhookSignature(rawBody, sigHeader)) {
+        return res.status(401).json({ error: 'Invalid Stripe webhook signature.' });
+      }
+
+      const event = req.body as {
+        id?: string;
+        type?: string;
+        data?: {
+          object?: {
+            id?: string;
+            client_reference_id?: string;
+            metadata?: { registrationNumber?: string };
+            payment_method_types?: string[];
+          };
+        };
+      };
+
+      const eventId = String(event.id || `evt_${Date.now()}`);
+      const eventType = String(event.type || '');
+      const obj = event.data?.object;
+      const regNumber = obj?.metadata?.registrationNumber || obj?.client_reference_id || '';
+
+      const idempotencyKey = `stripe_${eventId}`;
+      const existingWh = await prisma.webhookLog.findUnique({ where: { idempotencyKey } });
+      if (existingWh) {
+        return res.json({ received: true, duplicate: true });
+      }
+
+      if (!regNumber) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      const reg = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { ticket: true },
+      });
+      if (!reg) {
+        return res.status(404).json({ error: 'Registration not found for Stripe event.' });
+      }
+
+      const isPaid = eventType === 'checkout.session.completed';
+      const isExpired = eventType === 'checkout.session.expired';
+      const outcome: 'PAID' | 'EXPIRED' | 'PENDING' = isPaid ? 'PAID' : isExpired ? 'EXPIRED' : 'PENDING';
+
+      await prisma.$transaction(async (tx) => {
+        await tx.webhookLog.create({
+          data: {
+            id: `wh-${crypto.randomUUID()}`,
+            gateway: 'Stripe',
+            idempotencyKey,
+            registrationNumber: reg.registrationNumber,
+            eventType,
+            signatureValid: true,
+            status: isPaid ? 'PROCESSED' : 'LOGGED',
+          },
+        });
+
+        await tx.payment.create({
+          data: {
+            id: `pay-${crypto.randomUUID()}`,
+            registrationId: reg.id,
+            registrationNumber: reg.registrationNumber,
+            gateway: 'Stripe',
+            method: obj?.payment_method_types?.join(', ') || 'card',
+            currency: reg.currency,
+            amount: reg.totalAmount,
+            status: outcome,
+            externalRef: String(obj?.id || eventId),
+            paidAt: isPaid ? new Date() : null,
+          },
+        });
+
+        if (isPaid) {
+          if (!reg.ticket) {
+            const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+            await tx.eTicket.create({
+              data: {
+                id: ticketId,
+                registrationId: reg.id,
+                registrationNumber: reg.registrationNumber,
+                qrPayload: signTicketToken(reg.registrationNumber, ticketId),
+                locale: reg.preferredLocale,
+              },
+            });
+          }
+          await tx.registration.update({
+            where: { id: reg.id },
+            data: { status: 'PAID' },
+          });
+        }
+      });
+
+      await appendAudit(
+        'Stripe Webhook',
+        'SYSTEM',
+        isPaid ? 'PAYMENT_VERIFIED_WEBHOOK' : `PAYMENT_${outcome}`,
+        'registration',
+        reg.registrationNumber,
+        `HMAC-SHA256 verified Stripe event (${eventType}).`,
+        req,
+      );
+
+      return res.json({ received: true });
     }),
   );
 

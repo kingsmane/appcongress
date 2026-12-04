@@ -1,4 +1,4 @@
-﻿import {
+import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
@@ -14,6 +14,7 @@
   Shield,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { QrCameraScanner } from '../components/QrCameraScanner';
 import type {
   AbstractRecord,
   AdminDashboardAnalytics,
@@ -1137,6 +1138,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       : 'Verifies HMAC-SHA256 token integrity and blocks duplicate gate scans atomically (<100ms).'}
                   </p>
                 </div>
+
+                <QrCameraScanner
+                  isId={isId}
+                  onScan={(decodedText) => {
+                    setQrInput(decodedText);
+                    void handleRunCheckin({ qrPayload: decodedText });
+                  }}
+                />
 
                 <form
                   onSubmit={(e) => {
