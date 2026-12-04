@@ -241,83 +241,137 @@ export function RegistrationPage({
   function renderETicketCard(reg: RegistrationRecord) {
     const ticketLocale = reg.preferredLocale;
     const isId = ticketLocale === 'id';
+    const fullDisplayName = `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`.trim();
+
     return (
-      <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E1F2] pb-5">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{dict.registration.confirmedTitle}</span>
-            </div>
-            <h2 className="font-display text-3xl font-bold text-[#302072]">
-              {isId ? 'E-Ticket Resmi Delegasi APPC 2026' : 'Official APPC 2026 Delegate E-Ticket'}
-            </h2>
-            <p className="text-sm text-[#6B6291]">{dict.registration.confirmedSubtitle}</p>
+      <div className="space-y-4">
+        {/* Top Action Bar (hidden when printing) */}
+        <div className="flex flex-wrap items-center justify-between gap-4 no-print">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{dict.registration.confirmedTitle}</span>
           </div>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-md border border-[#302072] px-4 py-2 text-xs font-semibold text-[#302072] hover:bg-[#302072] hover:text-white transition-colors cursor-pointer no-print"
+            className="inline-flex items-center gap-2 rounded-[5px] bg-[#1B1550] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#302072] transition-colors cursor-pointer"
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-4 h-4 text-[#FDE449]" />
             <span>{dict.registration.printTicket}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-8 space-y-4">
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Nomor Registrasi' : 'Registration Number'}</dt>
-                <dd className="font-mono text-base font-semibold text-[#302072] tabular-nums">{reg.registrationNumber}</dd>
+        {/* Official Boarding-Pass E-Ticket Card (Fits cleanly on 1 A4 page) */}
+        <div className="eticket-print-card rounded-[8px] border border-[#D8D4EB] bg-white overflow-hidden shadow-sm">
+          {/* Dark Indigo Congress Header Band */}
+          <div className="bg-[#1B1550] text-white px-6 py-5 sm:px-8 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-block rounded-[3px] bg-[#FDE449] px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wider text-[#120D3A]">
+                  APPC 2026
+                </span>
+                <span className="text-xs font-medium text-[#E6E3F5]">
+                  {isId ? 'E-Ticket Resmi Delegasi' : 'Official Delegate E-Ticket'}
+                </span>
               </div>
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Status Pembayaran' : 'Payment Status'}</dt>
-                <dd className="font-mono text-sm font-semibold text-emerald-700">PAID · VERIFIED</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Nama pada Sertifikat' : 'Name on Certificate'}</dt>
-                <dd className="font-semibold text-[#302072]">
-                  {reg.titlePrefix} {reg.fullName}
-                  {reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Institusi & Negara' : 'Institution & Country'}</dt>
-                <dd className="text-[#302072]">
-                  {reg.institution} ({reg.countryName})
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Kategori Delegasi' : 'Delegate Category'}</dt>
-                <dd className="text-[#302072]">{reg.categoryName[ticketLocale]}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#6B6291]">{isId ? 'Total Lunas' : 'Total Paid'}</dt>
-                <dd className="font-mono font-semibold text-[#302072] tabular-nums">
-                  {formatMoney(reg.totalAmount, reg.currency, ticketLocale)}
-                </dd>
-              </div>
-            </dl>
+              <h2 className="font-display text-2xl sm:text-[26px] font-normal text-white leading-tight">
+                19th Asia-Pacific Pediatric Congress
+              </h2>
+              <p className="text-xs text-[#C4BFE0]">
+                14–17 October 2026 · Bali Nusa Dua Convention Center (BNDCC), Indonesia
+              </p>
+            </div>
 
-            {reg.ticket && (
-              <div className="rounded-lg bg-[#F7F7FD] border border-[#E4E1F2] p-3.5 text-xs text-[#6B6291] space-y-1">
-                <div className="font-semibold text-[#302072]">
-                  {isId ? 'Token QR Kriptografis (HMAC-SHA256)' : 'Cryptographic QR Token (HMAC-SHA256)'}
-                </div>
-                <div className="font-mono text-[11px] break-all text-[#6B6291]">{reg.ticket.qrPayload}</div>
-                <div className="text-[11px] text-[#6B6291]">
-                  {isId ? 'Diterbitkan:' : 'Issued:'} {formatDateTime(reg.ticket.issuedAt, ticketLocale)}
-                </div>
+            <div className="text-left sm:text-right space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-[3px] bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>PAID · VERIFIED</span>
               </div>
-            )}
+              <div className="font-mono text-lg font-bold text-[#FDE449] tabular-nums">
+                {reg.registrationNumber}
+              </div>
+            </div>
           </div>
 
-          <div className="md:col-span-4 flex flex-col items-center justify-center space-y-3">
-            {reg.ticket && <ScannableQrSvg value={reg.ticket.qrPayload} size={184} />}
-            <span className="text-[11px] font-mono text-[#6B6291] text-center">
-              {isId ? 'Pindai di Meja Check-in BNDCC' : 'Scan at BNDCC Check-in Desk'}
+          {/* 2-Column Ticket Body (Preserved side-by-side in Print!) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12">
+            {/* Left: Delegate & Pass Details */}
+            <div className="md:col-span-8 print:col-span-8 p-6 sm:p-8 space-y-5">
+              <div className="border-b border-[#E4E1F2] pb-4 space-y-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6291]">
+                  {isId ? 'Nama Delegasi (Pada Sertifikat)' : 'Delegate Name (On Certificate)'}
+                </div>
+                <div className="font-display text-2xl sm:text-3xl font-normal text-[#1B1550] leading-snug">
+                  {fullDisplayName}
+                </div>
+                <div className="text-sm font-medium text-[#332E4D]">
+                  {reg.institution} · {reg.countryName}
+                </div>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6291]">
+                    {isId ? 'Kategori Delegasi' : 'Delegate Category'}
+                  </dt>
+                  <dd className="font-semibold text-[#1B1550] mt-0.5">{reg.categoryName[ticketLocale]}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6291]">
+                    {isId ? 'Total Lunas' : 'Total Paid'}
+                  </dt>
+                  <dd className="font-mono text-base font-bold text-[#1B1550] tabular-nums mt-0.5">
+                    {formatMoney(reg.totalAmount, reg.currency, ticketLocale)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6291]">Email</dt>
+                  <dd className="text-[#332E4D] font-medium mt-0.5 break-all">{reg.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6291]">
+                    {isId ? 'Tanggal Terbit' : 'Issued At'}
+                  </dt>
+                  <dd className="text-[#332E4D] font-mono text-xs mt-1">
+                    {reg.ticket ? formatDateTime(reg.ticket.issuedAt, ticketLocale) : '—'}
+                  </dd>
+                </div>
+              </dl>
+
+              {reg.ticket && (
+                <div className="rounded-[5px] bg-[#F7F7FD] border border-[#D8D4EB] px-4 py-3 space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1B1550]">
+                    {isId ? 'Token QR Kriptografis (HMAC-SHA256)' : 'Cryptographic QR Token (HMAC-SHA256)'}
+                  </div>
+                  <div className="font-mono text-[11px] break-all text-[#332E4D]">{reg.ticket.qrPayload}</div>
+                </div>
+              )}
+            </div>
+
+            {/* Right: Perforated QR Stub */}
+            <div className="md:col-span-4 print:col-span-4 border-t md:border-t-0 md:border-l print:border-t-0 print:border-l border-dashed border-[#C7C2DC] bg-[#F7F7FD] p-6 flex flex-col items-center justify-center text-center space-y-3">
+              <div className="rounded-[6px] bg-white p-2.5 border border-[#D8D4EB]">
+                {reg.ticket && <ScannableQrSvg value={reg.ticket.qrPayload} size={168} />}
+              </div>
+              <div className="space-y-0.5">
+                {reg.ticket && (
+                  <div className="font-mono text-xs font-bold text-[#1B1550]">{reg.ticket.id}</div>
+                )}
+                <div className="text-[11px] font-medium text-[#332E4D]">
+                  {isId ? 'Pindai di Meja Check-in BNDCC' : 'Scan at BNDCC Check-in Desk'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Official Footer Strip */}
+          <div className="border-t border-[#E4E1F2] bg-[#FAF9FE] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#332E4D]">
+            <span>
+              {isId
+                ? 'Tunjukkan E-Ticket ini (digital atau cetak) beserta kartu identitas saat check-in.'
+                : 'Present this E-Ticket (digital or printed) with a valid ID at the registration desk.'}
             </span>
+            <span className="font-mono font-semibold text-[#1B1550]">secretariat@appc2026.org</span>
           </div>
         </div>
       </div>
@@ -332,7 +386,7 @@ export function RegistrationPage({
         subtitle={dict.registration.subtitle}
       />
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 lg:py-16 space-y-10">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 lg:py-16 print:p-0 print:max-w-none space-y-10 print:space-y-0">
         {/* Primary Mode Switch */}
         <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#E4E1F2]/60 border border-[#E4E1F2] no-print">
           <button
@@ -357,7 +411,7 @@ export function RegistrationPage({
 
         {mode === 'lookup' ? (
           <div className="space-y-8">
-            <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 max-w-2xl space-y-4">
+            <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 max-w-2xl space-y-4 no-print">
               <h2 className="font-display text-2xl font-bold text-[#302072]">{dict.registration.lookupTitle}</h2>
               <p className="text-sm text-[#6B6291]">{dict.registration.lookupHint}</p>
               <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">

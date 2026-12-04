@@ -40,6 +40,7 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
   const [topicTrack, setTopicTrack] = useState(tracksList[0]);
   const [presentationType, setPresentationType] = useState<'Oral' | 'E-Poster'>('Oral');
   const [summary, setSummary] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileMeta, setFileMeta] = useState<{ name: string; size: number; magicHex: string } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -78,6 +79,7 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
     setFileError(null);
     const file = e.target.files?.[0];
     if (!file) {
+      setSelectedFile(null);
       setFileMeta(null);
       return;
     }
@@ -109,11 +111,13 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
       setFileMeta(null);
       return;
     }
+    setSelectedFile(file);
     setFileMeta({ name: file.name, size: file.size, magicHex: hex });
   }
 
   function handleAttachSamplePdf() {
     setFileError(null);
+    setSelectedFile(null);
     setFileMeta({
       name: 'APPC2026_Structured_Manuscript.pdf',
       size: 642800,
@@ -135,6 +139,32 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
     }
     setSubmitting(true);
     try {
+      let fileStorageKey: string | undefined;
+      if (selectedFile) {
+        const upRes = await fetch('/api/abstracts/upload-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileName: selectedFile.name,
+            contentType: selectedFile.type || 'application/pdf',
+          }),
+        });
+        if (upRes.ok) {
+          const upJson = await upRes.json();
+          if (upJson.directUploadEnabled && upJson.uploadUrl && upJson.storageKey) {
+            const putRes = await fetch(upJson.uploadUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': selectedFile.type || 'application/pdf' },
+              body: selectedFile,
+            });
+            if (!putRes.ok) {
+              throw new Error('Failed to upload manuscript file to secure object storage.');
+            }
+            fileStorageKey = upJson.storageKey;
+          }
+        }
+      }
+
       const res = await fetch('/api/abstracts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -150,6 +180,7 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
           fileName: fileMeta.name,
           fileSizeBytes: fileMeta.size,
           fileMagicHex: fileMeta.magicHex,
+          ...(fileStorageKey ? { fileStorageKey } : {}),
         }),
       });
       const json = await res.json();
@@ -157,6 +188,7 @@ export function AbstractsPage({ locale, dict }: { locale: Locale; dict: Dictiona
       setCreatedResult(json.abstract);
       setTitle('');
       setSummary('');
+      setSelectedFile(null);
       setFileMeta(null);
       fetchTracker();
     } catch (err) {

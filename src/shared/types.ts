@@ -137,6 +137,7 @@ export interface AbstractRecord {
   fileName: string;
   fileSizeBytes: number;
   fileChecksum: string;
+  hasStoredFile?: boolean;
   scanStatus: 'CLEAN';
   status: AbstractStatus;
   assignedReviewers: string[];

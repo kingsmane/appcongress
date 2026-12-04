@@ -146,6 +146,7 @@ model Abstract {
   fileName          String
   fileSizeBytes     Int
   fileChecksum      String
+  fileStorageKey    String?
   scanStatus        String           @default("CLEAN")
   status            String           @default("Submitted")
   assignedReviewers String[]         @default([])

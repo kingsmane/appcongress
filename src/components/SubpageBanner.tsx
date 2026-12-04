@@ -9,7 +9,7 @@ interface SubpageBannerProps {
 
 export function SubpageBanner({ eyebrow, title, subtitle, action }: SubpageBannerProps) {
   return (
-    <section className="summit-hero-grid text-white border-b border-white/10">
+    <section className="summit-hero-grid text-white border-b border-white/10 no-print">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-20 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="max-w-3xl space-y-3">
           <p className="font-sans text-xs sm:text-sm font-semibold uppercase tracking-widest text-[#FDE449]">{eyebrow}</p>

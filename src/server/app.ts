@@ -20,7 +20,14 @@ import {
   verifyMidtransWebhookSignature,
   verifyStripeWebhookSignature,
 } from './payments.js';
-import type { AdminDashboardAnalytics, AdminRole, CmsContentState } from '../shared/types.js';
+import { isEmailEnabled, sendAbstractDecisionEmail, sendETicketEmail } from './email.js';
+import { isDistributedRateLimitEnabled, rateLimit } from './rateLimit.js';
+import {
+  createAbstractDownloadPresignedUrl,
+  createAbstractUploadPresignedUrl,
+  isObjectStorageEnabled,
+} from './storage.js';
+import type { AdminDashboardAnalytics, AdminRole, CmsContentState, Locale } from '../shared/types.js';
 
 dotenv.config();
 
@@ -78,29 +85,6 @@ function verifyTicketSignature(qrPayload: string): { valid: boolean; registratio
 
 function getClientIp(req: Request): string {
   return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || '127.0.0.1';
-}
-
-// Sliding-window rate limiter (ready to swap to Upstash Redis in Phase 2)
-const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
-
-function rateLimit(maxRequests: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const ip = getClientIp(req);
-    const key = `${req.path}:${ip}`;
-    const now = Date.now();
-    const record = rateLimitStore.get(key);
-    if (!record || record.resetAt < now) {
-      rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
-      return next();
-    }
-    if (record.count >= maxRequests) {
-      return res.status(429).json({
-        error: 'Too many requests. Please wait a moment before trying again.',
-      });
-    }
-    record.count += 1;
-    return next();
-  };
 }
 
 async function appendAudit(
@@ -168,6 +152,7 @@ const createAbstractSchema = z.object({
   fileName: z.string().trim().min(5).max(180),
   fileSizeBytes: z.number().int().min(100).max(10 * 1024 * 1024),
   fileMagicHex: z.string().trim().min(4).max(32),
+  fileStorageKey: z.string().trim().max(300).optional(),
 });
 
 const createInquirySchema = z.object({
@@ -308,7 +293,16 @@ export function createApiApp(): Express {
     asyncHandler(async (_req, res) => {
       try {
         await prisma.$queryRaw`SELECT 1`;
-        return res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+        return res.json({
+          status: 'ok',
+          database: 'connected',
+          services: {
+            storage: isObjectStorageEnabled() ? 'r2/s3' : 'metadata-only',
+            email: isEmailEnabled() ? 'resend' : 'disabled',
+            rateLimit: isDistributedRateLimitEnabled() ? 'upstash-redis' : 'memory',
+          },
+          timestamp: new Date().toISOString(),
+        });
       } catch {
         return res.status(503).json({ status: 'degraded', database: 'disconnected', timestamp: new Date().toISOString() });
       }
@@ -875,6 +869,24 @@ export function createApiApp(): Express {
   );
 
   app.post(
+    '/api/abstracts/upload-url',
+    rateLimit(15, 60_000),
+    asyncHandler(async (req, res) => {
+      if (!isObjectStorageEnabled()) {
+        return res.json({ directUploadEnabled: false });
+      }
+      const fileName = typeof req.body?.fileName === 'string' ? req.body.fileName.trim() : '';
+      const contentType = typeof req.body?.contentType === 'string' ? req.body.contentType.trim() : 'application/pdf';
+      const ext = fileName.toLowerCase().split('.').pop();
+      if (!fileName || (ext !== 'pdf' && ext !== 'docx')) {
+        return res.status(400).json({ error: 'Only .pdf or .docx filenames are accepted.' });
+      }
+      const signed = await createAbstractUploadPresignedUrl({ fileName, contentType });
+      return res.json({ directUploadEnabled: true, ...signed });
+    }),
+  );
+
+  app.post(
     '/api/abstracts',
     rateLimit(15, 60_000),
     asyncHandler(async (req, res) => {
@@ -917,6 +929,7 @@ export function createApiApp(): Express {
           fileName: data.fileName.replace(/[^a-zA-Z0-9._-]/g, '_'),
           fileSizeBytes: data.fileSizeBytes,
           fileChecksum: checksum,
+          fileStorageKey: data.fileStorageKey || null,
           scanStatus: 'CLEAN',
           status: 'Submitted',
           assignedReviewers: [],
@@ -1251,21 +1264,63 @@ export function createApiApp(): Express {
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const reg = await prisma.registration.findUnique({
         where: { registrationNumber: String(req.params.regNumber) },
-        include: { ticket: true },
+        include: { category: true, ticket: true },
       });
       if (!reg || !reg.ticket) {
         return res.status(404).json({ error: 'Paid registration with issued E-Ticket not found.' });
       }
+      const portalUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+      const emailResult = await sendETicketEmail({
+        to: reg.email,
+        delegateName: `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`.trim(),
+        registrationNumber: reg.registrationNumber,
+        ticketId: reg.ticket.id,
+        qrPayload: reg.ticket.qrPayload,
+        categoryName: reg.preferredLocale === 'id' ? reg.category.nameId : reg.category.nameEn,
+        locale: reg.preferredLocale as Locale,
+        portalUrl,
+      });
+
       await appendAudit(
         req.adminSession?.actor || 'Event Admin',
         'EVENT_ADMIN',
         'RESEND_ETICKET_QUEUED',
         'e_ticket',
         reg.registrationNumber,
-        `E-Ticket PDF & invoice re-queued via transactional email (${reg.preferredLocale.toUpperCase()}) to ${reg.email}.`,
+        `E-Ticket email (${reg.preferredLocale.toUpperCase()}) to ${reg.email}: ${emailResult.sent ? `sent (${emailResult.id})` : `queued (${emailResult.reason})`}.`,
         req,
       );
-      return res.json({ ok: true, sentTo: reg.email, locale: reg.preferredLocale });
+      return res.json({ ok: true, sentTo: reg.email, locale: reg.preferredLocale, emailDelivered: emailResult.sent });
+    }),
+  );
+
+  app.get(
+    '/api/admin/abstracts/:abstractCode/download',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const item = await prisma.abstract.findUnique({
+        where: { abstractCode: String(req.params.abstractCode) },
+      });
+      if (!item) return res.status(404).json({ error: 'Abstract not found.' });
+      if (!item.fileStorageKey || !isObjectStorageEnabled()) {
+        return res.status(404).json({
+          error: 'Original manuscript file is not stored in S3/R2 yet (configure S3_BUCKET & credentials in Vercel).',
+        });
+      }
+      const signed = await createAbstractDownloadPresignedUrl({
+        storageKey: item.fileStorageKey,
+        downloadFileName: `${item.abstractCode}_${item.fileName}`,
+      });
+      await appendAudit(
+        req.adminSession?.actor || 'Scientific Reviewer',
+        'SCIENTIFIC_REVIEWER',
+        'ABSTRACT_PRESIGNED_DOWNLOAD',
+        'abstract',
+        item.abstractCode,
+        `Generated 15-minute pre-signed download URL for ${item.fileName}.`,
+        req,
+      );
+      return res.json(signed);
     }),
   );
 
@@ -1309,13 +1364,23 @@ export function createApiApp(): Express {
         });
       });
 
+      const emailResult = await sendAbstractDecisionEmail({
+        to: existing.authorEmail,
+        authorName: existing.authorName,
+        abstractCode: existing.abstractCode,
+        title: existing.title,
+        status: nextStatus,
+        score: parsed.data.score,
+        comments: parsed.data.comments,
+      });
+
       await appendAudit(
         parsed.data.reviewerName,
         'SCIENTIFIC_REVIEWER',
         'ABSTRACT_DECISION_PUBLISHED',
         'abstract',
         existing.abstractCode,
-        `Score ${parsed.data.score}/100 · Decision: ${nextStatus}. Notification queued for author.`,
+        `Score ${parsed.data.score}/100 · Decision: ${nextStatus}. Author email: ${emailResult.sent ? `sent (${emailResult.id})` : `logged (${emailResult.reason})`}.`,
         req,
       );
 

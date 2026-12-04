@@ -308,6 +308,27 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     }
   }
 
+  async function handleDownloadAbstract(abstractCode: string) {
+    if (!token) return;
+    const res = await fetch(`/api/admin/abstracts/${abstractCode}/download`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      showToast(json.error || 'Download link unavailable.');
+      return;
+    }
+    if (json.downloadUrl) {
+      window.open(json.downloadUrl, '_blank', 'noopener,noreferrer');
+      showToast(
+        isId
+          ? `Tautan unduh aman (15 menit) dibuka untuk ${abstractCode}.`
+          : `15-minute pre-signed download opened for ${abstractCode}.`,
+      );
+      loadOverview(token);
+    }
+  }
+
   async function handleRunCheckin(payload: { qrPayload?: string; registrationNumber?: string }) {
     if (!token) return;
     setCheckinResult(null);
@@ -1111,13 +1132,25 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                         </div>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setReviewTarget(abs.abstractCode)}
-                        className="text-xs font-semibold text-[#1B1550] hover:text-[#1B1550] cursor-pointer"
-                      >
-                        {isId ? 'Beri Skor & Keputusan Review →' : 'Score & Publish Decision →'}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setReviewTarget(abs.abstractCode)}
+                          className="text-xs font-semibold text-[#1B1550] hover:underline underline-offset-4 decoration-[#FDE449] decoration-2 cursor-pointer"
+                        >
+                          {isId ? 'Beri Skor & Keputusan Review →' : 'Score & Publish Decision →'}
+                        </button>
+                        {abs.hasStoredFile && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadAbstract(abs.abstractCode)}
+                            className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3 py-1.5 text-xs font-semibold text-[#1B1550] hover:border-[#1B1550] cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>{isId ? 'Unduh Naskah (Pre-signed 15m)' : 'Download Manuscript (15m URL)'}</span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 ))}

@@ -163,6 +163,7 @@ export function mapAbstract(row: AbstractWithReviews): AbstractRecord {
     fileName: row.fileName,
     fileSizeBytes: row.fileSizeBytes,
     fileChecksum: row.fileChecksum,
+    hasStoredFile: Boolean(row.fileStorageKey),
     scanStatus: 'CLEAN',
     status: row.status as AbstractStatus,
     assignedReviewers: row.assignedReviewers,
