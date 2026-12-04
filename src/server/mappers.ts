@@ -26,7 +26,7 @@ import type {
   TicketCategory,
   WebhookLogRecord,
   WorkshopOption,
-} from '../shared/types';
+} from '../shared/types.js';
 
 export function mapCategory(row: PrismaTicketCategory): TicketCategory {
   return {

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { prisma } from './db';
+import { prisma } from './db.js';
 import {
   mapAbstract,
   mapAuditLog,
@@ -12,8 +12,8 @@ import {
   mapRegistration,
   mapWebhookLog,
   mapWorkshop,
-} from './mappers';
-import type { AdminDashboardAnalytics, AdminRole, CmsContentState } from '../shared/types';
+} from './mappers.js';
+import type { AdminDashboardAnalytics, AdminRole, CmsContentState } from '../shared/types.js';
 
 dotenv.config();
 

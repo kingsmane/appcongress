@@ -2,8 +2,8 @@ import dotenv from 'dotenv';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createApiApp } from './src/server/app';
-import { prisma } from './src/server/db';
+import { createApiApp } from './src/server/app.js';
+import { prisma } from './src/server/db.js';
 
 dotenv.config();
 
