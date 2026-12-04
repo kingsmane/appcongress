@@ -43,15 +43,15 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-10">
         {/* Search & Filter Strip */}
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="rounded-[5px] border border-[#E4E1F2] bg-white p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="md:col-span-6 relative">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#302072] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={dict.common.searchPlaceholder}
-              className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] pl-10 pr-4 py-2.5 text-sm text-[#0B1A2E] focus:outline-2 focus:outline-[#0B1A2E]"
+              className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] pl-10 pr-4 py-2.5 text-sm font-medium text-[#1B1550] placeholder:text-[#564F7A] focus:outline-2 focus:outline-[#302072]"
             />
           </div>
 
@@ -60,7 +60,7 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               aria-label={dict.speakers.filterCountry}
-              className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm text-[#0B1A2E] focus:outline-2 focus:outline-[#0B1A2E]"
+              className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-medium text-[#1B1550] focus:outline-2 focus:outline-[#302072]"
             >
               <option value="all">
                 {dict.speakers.filterCountry}: {dict.common.all}
@@ -78,7 +78,7 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
               value={subspecialty}
               onChange={(e) => setSubspecialty(e.target.value)}
               aria-label={dict.speakers.filterSubspecialty}
-              className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm text-[#0B1A2E] focus:outline-2 focus:outline-[#0B1A2E]"
+              className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-medium text-[#1B1550] focus:outline-2 focus:outline-[#302072]"
             >
               <option value="all">
                 {dict.speakers.filterSubspecialty}: {dict.common.all}
@@ -94,7 +94,7 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
 
         {/* Directory Grid */}
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-12 text-center text-sm text-[#64748B]">
+          <div className="rounded-[5px] border border-[#E4E1F2] bg-white p-12 text-center text-base font-medium text-[#3B3654]">
             {dict.speakers.noResults}
           </div>
         ) : (
@@ -104,7 +104,7 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
                 key={spk.id}
                 type="button"
                 onClick={() => onSelectSpeaker(spk)}
-                className="group text-left rounded-xl border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-6 hover:border-[#0B1A2E]/45 transition-colors cursor-pointer"
+                className="group text-left rounded-[5px] border border-[#D8D4EB] bg-white p-6 flex flex-col justify-between gap-6 hover:border-[#1B1550] shadow-2xs transition-colors cursor-pointer"
               >
                 <div className="space-y-4">
                   <SpeakerEditorialPortrait
@@ -112,20 +112,20 @@ export function SpeakersPage({ locale, dict, onSelectSpeaker }: SpeakersPageProp
                     countryCode={spk.countryCode}
                     tone={spk.tone}
                   />
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[#A87920]">
+                  <div className="space-y-2">
+                    <p className="inline-block text-xs font-semibold text-[#1B1550] bg-[#FDE449]/75 px-2 py-0.5 rounded-[3px]">
                       {spk.country} · {spk.subspecialty[locale]}
                     </p>
-                    <h2 className="font-display text-xl font-bold text-[#0B1A2E] group-hover:text-[#A87920] transition-colors">
+                    <h2 className="font-display text-2xl font-bold text-[#1B1550] group-hover:text-[#302072] leading-snug transition-colors">
                       {spk.name}
                     </h2>
-                    <p className="text-xs text-[#475569]">{spk.credentials}</p>
-                    <p className="text-xs text-[#64748B] leading-relaxed pt-1">{spk.institution}</p>
+                    <p className="text-sm font-semibold text-[#332E4D]">{spk.credentials}</p>
+                    <p className="text-sm text-[#4A436E] leading-relaxed">{spk.institution}</p>
                   </div>
                 </div>
-                <div className="pt-4 border-t border-[#E2E8F0] text-xs font-semibold text-[#0B1A2E] group-hover:text-[#A87920] inline-flex items-center gap-1.5">
+                <div className="pt-4 border-t border-[#E4E1F2] text-sm font-semibold text-[#1B1550] group-hover:text-[#302072] inline-flex items-center gap-1.5 underline underline-offset-4 decoration-[#FDE449] decoration-2">
                   <span>{dict.speakers.viewProfile}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </div>
               </button>
             ))}

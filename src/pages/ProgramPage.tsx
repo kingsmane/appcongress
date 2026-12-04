@@ -84,7 +84,7 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
           <button
             type="button"
             onClick={handleDownloadBook}
-            className="inline-flex items-center gap-2 rounded-md bg-[#C6932E] px-5 py-2.5 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-md bg-[#FDE449] px-5 py-2.5 text-sm font-semibold text-[#120D3A] hover:bg-[#f5d828] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>{dict.program.downloadBook}</span>
@@ -94,18 +94,18 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-10">
         {/* Filter & Timezone Control Bar */}
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+        <div className="rounded-[5px] border border-[#E4E1F2] bg-white p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E4E1F2] pb-4">
             <div className="flex flex-wrap items-center gap-1.5">
               {days.map((d) => (
                 <button
                   key={d.idx}
                   type="button"
                   onClick={() => setActiveDay(d.idx)}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeDay === d.idx
-                      ? 'bg-[#0B1A2E] text-white'
-                      : 'bg-[#F7F9FC] text-[#475569] hover:text-[#0B1A2E]'
+                      ? 'bg-[#1B1550] text-white'
+                      : 'bg-[#F7F7FD] text-[#3B3654] hover:text-[#1B1550] hover:bg-[#ECEAF7]'
                   }`}
                 >
                   {d.label}
@@ -113,12 +113,12 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
               ))}
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F9FC] border border-[#E2E8F0] self-start md:self-auto">
+            <div className="inline-flex items-center gap-1 p-1 rounded-[5px] bg-[#F7F7FD] border border-[#E4E1F2] self-start md:self-auto">
               <button
                 type="button"
                 onClick={() => setTzMode('venue')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  tzMode === 'venue' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569]'
+                className={`px-3 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  tzMode === 'venue' ? 'bg-white text-[#1B1550] shadow-xs' : 'text-[#3B3654]'
                 }`}
               >
                 {dict.common.venueTime}
@@ -126,8 +126,8 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
               <button
                 type="button"
                 onClick={() => setTzMode('local')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  tzMode === 'local' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569]'
+                className={`px-3 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  tzMode === 'local' ? 'bg-white text-[#1B1550] shadow-xs' : 'text-[#3B3654]'
                 }`}
               >
                 {dict.common.localTime}
@@ -137,11 +137,11 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5">{dict.program.filterType}</label>
+              <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">{dict.program.filterType}</label>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm text-[#0B1A2E] focus:outline-2 focus:outline-[#0B1A2E]"
+                className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-medium text-[#1B1550] focus:outline-2 focus:outline-[#302072]"
               >
                 <option value="all">{dict.common.all}</option>
                 <option value="Plenary">Plenary</option>
@@ -151,11 +151,11 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5">{dict.program.filterTrack}</label>
+              <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">{dict.program.filterTrack}</label>
               <select
                 value={trackFilter}
                 onChange={(e) => setTrackFilter(e.target.value)}
-                className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm text-[#0B1A2E] focus:outline-2 focus:outline-[#0B1A2E]"
+                className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-medium text-[#1B1550] focus:outline-2 focus:outline-[#302072]"
               >
                 <option value="all">{dict.common.all}</option>
                 {tracks.map(([key, label]) => (
@@ -167,12 +167,12 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-3">
-              <label className="inline-flex items-center gap-2.5 text-sm text-[#0B1A2E] cursor-pointer py-2">
+              <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#1B1550] cursor-pointer py-2">
                 <input
                   type="checkbox"
                   checked={savedOnly}
                   onChange={(e) => setSavedOnly(e.target.checked)}
-                  className="w-4 h-4 accent-[#0B1A2E] rounded"
+                  className="w-4 h-4 accent-[#302072] rounded"
                 />
                 <span>
                   {dict.program.myItinerary} ({savedIds.length})
@@ -184,11 +184,11 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
 
         {/* Sessions List */}
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-12 text-center text-sm text-[#64748B]">
+          <div className="rounded-[5px] border border-[#E4E1F2] bg-white p-12 text-center text-base font-medium text-[#3B3654]">
             {dict.program.noSessions}
           </div>
         ) : (
-          <div className="rounded-xl border border-[#E2E8F0] bg-white divide-y divide-[#E2E8F0]">
+          <div className="rounded-[5px] border border-[#E4E1F2] bg-white divide-y divide-[#E4E1F2]">
             {filtered.map((ses) => {
               const { timeRange, tzLabel } = formatSessionTimeRange(ses.startIso, ses.endIso, tzMode, locale);
               const isSaved = savedIds.includes(ses.id);
@@ -199,35 +199,40 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
               return (
                 <article key={ses.id} className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   <div className="lg:col-span-3 space-y-1.5">
-                    <div className="text-xs font-medium text-[#64748B]">{ses.dayLabel[locale]}</div>
-                    <div className="inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-[#0B1A2E] tabular-nums">
-                      <Clock className="w-4 h-4 text-[#A87920]" />
+                    <div className="font-sans text-xs font-semibold uppercase tracking-wider text-[#302072]">
+                      {ses.dayLabel[locale]}
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 font-mono text-sm sm:text-[15px] font-semibold text-[#1B1550] tabular-nums">
+                      <Clock className="w-4 h-4 text-[#302072]" />
                       <span>
                         {timeRange} {tzLabel}
                       </span>
                     </div>
-                    <div className="text-xs text-[#475569] pt-1">{ses.room}</div>
+                    <div className="text-sm font-medium text-[#3B3654] pt-1">{ses.room}</div>
                   </div>
 
-                  <div className="lg:col-span-7 space-y-2.5">
-                    <div className="text-xs text-[#64748B]">
-                      <span className="font-semibold text-[#A87920]">{ses.type}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{ses.trackLabel[locale]}</span>
+                  <div className="lg:col-span-7 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                      <span className="font-semibold text-[#1B1550] bg-[#FDE449] px-2.5 py-0.5 rounded-[4px]">
+                        {ses.type}
+                      </span>
+                      <span className="font-medium text-[#3B3654]">{ses.trackLabel[locale]}</span>
                     </div>
-                    <h2 className="font-display text-2xl font-bold text-[#0B1A2E] leading-snug">
+                    <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#1B1550] leading-snug">
                       {ses.title[locale]}
                     </h2>
-                    <p className="text-sm text-[#475569] leading-relaxed">{ses.description[locale]}</p>
+                    <p className="text-[15px] sm:text-base text-[#332E4D] leading-relaxed">
+                      {ses.description[locale]}
+                    </p>
 
                     {sessionSpeakers.length > 0 && (
-                      <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                      <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
                         {sessionSpeakers.map((spk) => (
                           <button
                             key={spk.id}
                             type="button"
                             onClick={() => onSelectSpeaker(spk)}
-                            className="font-medium text-[#0B1A2E] hover:text-[#A87920] underline underline-offset-4 decoration-[#CBD5E1] cursor-pointer"
+                            className="font-semibold text-[#1B1550] hover:text-[#302072] underline underline-offset-4 decoration-[#FDE449] decoration-2 cursor-pointer"
                           >
                             {spk.name}, {spk.credentials} ({spk.country})
                           </button>
@@ -240,10 +245,10 @@ export function ProgramPage({ locale, dict, onSelectSpeaker }: ProgramPageProps)
                     <button
                       type="button"
                       onClick={() => toggleSave(ses.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-2.5 text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isSaved
-                          ? 'bg-[#0B1A2E] text-white border-[#0B1A2E]'
-                          : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0B1A2E]'
+                          ? 'bg-[#1B1550] text-white border-[#1B1550]'
+                          : 'bg-white text-[#1B1550] border-[#D8D4EB] hover:bg-[#F7F7FD]'
                       }`}
                     >
                       <Bookmark className="w-3.5 h-3.5" />

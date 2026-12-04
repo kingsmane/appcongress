@@ -10,24 +10,24 @@ interface FooterProps {
 
 export function Footer({ onNavigate, locale, onLocaleChange, dict }: FooterProps) {
   return (
-    <footer className="bg-[#071222] text-slate-300 border-t border-white/10 mt-20 no-print">
+    <footer className="bg-[#120D3A] text-[#E6E3F5] border-t border-white/10 mt-20 no-print">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
           <div className="md:col-span-5 space-y-4">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="font-display text-2xl font-bold text-white tracking-tight cursor-pointer"
+              className="font-display text-2xl font-normal text-white cursor-pointer"
             >
               APPC 2026
             </button>
-            <p className="text-sm text-slate-400 leading-relaxed max-w-md">{dict.footer.tagline}</p>
-            <div className="flex items-center gap-3 pt-2 text-xs text-slate-400">
+            <p className="text-base text-[#C4BFE0] leading-relaxed max-w-md">{dict.footer.tagline}</p>
+            <div className="flex items-center gap-3 pt-2 text-xs text-[#C4BFE0]">
               <span>{dict.common.languageLabel}:</span>
               <button
                 type="button"
                 onClick={() => onLocaleChange('en')}
-                className={`cursor-pointer ${locale === 'en' ? 'text-white font-semibold underline decoration-[#C6932E]' : 'hover:text-white'}`}
+                className={`cursor-pointer ${locale === 'en' ? 'text-white font-semibold underline decoration-[#FDE449]' : 'hover:text-white'}`}
               >
                 English
               </button>
@@ -35,7 +35,7 @@ export function Footer({ onNavigate, locale, onLocaleChange, dict }: FooterProps
               <button
                 type="button"
                 onClick={() => onLocaleChange('id')}
-                className={`cursor-pointer ${locale === 'id' ? 'text-white font-semibold underline decoration-[#C6932E]' : 'hover:text-white'}`}
+                className={`cursor-pointer ${locale === 'id' ? 'text-white font-semibold underline decoration-[#FDE449]' : 'hover:text-white'}`}
               >
                 Bahasa Indonesia
               </button>
@@ -43,7 +43,7 @@ export function Footer({ onNavigate, locale, onLocaleChange, dict }: FooterProps
           </div>
 
           <div className="md:col-span-2 space-y-3">
-            <p className="text-xs font-semibold tracking-wide text-white">{dict.footer.congressLinks}</p>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wider text-white">{dict.footer.congressLinks}</p>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <button type="button" onClick={() => onNavigate('about')} className="hover:text-white cursor-pointer">
@@ -69,7 +69,7 @@ export function Footer({ onNavigate, locale, onLocaleChange, dict }: FooterProps
           </div>
 
           <div className="md:col-span-2 space-y-3">
-            <p className="text-xs font-semibold tracking-wide text-white">{dict.footer.delegateLinks}</p>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wider text-white">{dict.footer.delegateLinks}</p>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <button type="button" onClick={() => onNavigate('registration')} className="hover:text-white cursor-pointer">
@@ -95,19 +95,19 @@ export function Footer({ onNavigate, locale, onLocaleChange, dict }: FooterProps
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <p className="text-xs font-semibold tracking-wide text-white">{dict.footer.secretariatHeading}</p>
-            <p className="text-sm text-slate-400 leading-relaxed">
+            <p className="font-sans text-xs font-semibold uppercase tracking-wider text-white">{dict.footer.secretariatHeading}</p>
+            <p className="text-sm text-[#C4BFE0] leading-relaxed">
               Bali Nusa Dua Convention Center
               <br />
               Kawasan Pariwisata Nusa Dua Lot NW/1
               <br />
               Bali 80363, Indonesia
             </p>
-            <p className="text-sm text-slate-300 font-mono text-xs">secretariat@appc2026.org</p>
+            <p className="text-sm text-[#E6E3F5] font-mono text-xs">secretariat@appc2026.org</p>
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="inline-block pt-1 text-xs font-medium text-[#E6BC63] hover:underline underline-offset-4 cursor-pointer"
+              className="inline-block pt-1 text-xs font-medium text-[#FDE449] hover:underline underline-offset-4 cursor-pointer"
             >
               {dict.footer.adminLink} →
             </button>

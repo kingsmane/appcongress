@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+﻿import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ScannableQrSvg } from '../components/EditorialVisuals';
 import { SubpageBanner } from '../components/SubpageBanner';
@@ -202,22 +202,22 @@ export function RegistrationPage({
     const ticketLocale = reg.preferredLocale;
     const isId = ticketLocale === 'id';
     return (
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+      <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E1F2] pb-5">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" />
               <span>{dict.registration.confirmedTitle}</span>
             </div>
-            <h2 className="font-display text-3xl font-bold text-[#0B1A2E]">
+            <h2 className="font-display text-3xl font-bold text-[#302072]">
               {isId ? 'E-Ticket Resmi Delegasi APPC 2026' : 'Official APPC 2026 Delegate E-Ticket'}
             </h2>
-            <p className="text-sm text-[#475569]">{dict.registration.confirmedSubtitle}</p>
+            <p className="text-sm text-[#6B6291]">{dict.registration.confirmedSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-md border border-[#0B1A2E] px-4 py-2 text-xs font-semibold text-[#0B1A2E] hover:bg-[#0B1A2E] hover:text-white transition-colors cursor-pointer no-print"
+            className="inline-flex items-center gap-2 rounded-md border border-[#302072] px-4 py-2 text-xs font-semibold text-[#302072] hover:bg-[#302072] hover:text-white transition-colors cursor-pointer no-print"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>{dict.registration.printTicket}</span>
@@ -228,45 +228,45 @@ export function RegistrationPage({
           <div className="md:col-span-8 space-y-4">
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Nomor Registrasi' : 'Registration Number'}</dt>
-                <dd className="font-mono text-base font-semibold text-[#0B1A2E] tabular-nums">{reg.registrationNumber}</dd>
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Nomor Registrasi' : 'Registration Number'}</dt>
+                <dd className="font-mono text-base font-semibold text-[#302072] tabular-nums">{reg.registrationNumber}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Status Pembayaran' : 'Payment Status'}</dt>
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Status Pembayaran' : 'Payment Status'}</dt>
                 <dd className="font-mono text-sm font-semibold text-emerald-700">PAID · VERIFIED</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Nama pada Sertifikat' : 'Name on Certificate'}</dt>
-                <dd className="font-semibold text-[#0B1A2E]">
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Nama pada Sertifikat' : 'Name on Certificate'}</dt>
+                <dd className="font-semibold text-[#302072]">
                   {reg.titlePrefix} {reg.fullName}
                   {reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Institusi & Negara' : 'Institution & Country'}</dt>
-                <dd className="text-[#0B1A2E]">
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Institusi & Negara' : 'Institution & Country'}</dt>
+                <dd className="text-[#302072]">
                   {reg.institution} ({reg.countryName})
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Kategori Delegasi' : 'Delegate Category'}</dt>
-                <dd className="text-[#0B1A2E]">{reg.categoryName[ticketLocale]}</dd>
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Kategori Delegasi' : 'Delegate Category'}</dt>
+                <dd className="text-[#302072]">{reg.categoryName[ticketLocale]}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#64748B]">{isId ? 'Total Lunas' : 'Total Paid'}</dt>
-                <dd className="font-mono font-semibold text-[#0B1A2E] tabular-nums">
+                <dt className="text-xs text-[#6B6291]">{isId ? 'Total Lunas' : 'Total Paid'}</dt>
+                <dd className="font-mono font-semibold text-[#302072] tabular-nums">
                   {formatMoney(reg.totalAmount, reg.currency, ticketLocale)}
                 </dd>
               </div>
             </dl>
 
             {reg.ticket && (
-              <div className="rounded-lg bg-[#F7F9FC] border border-[#E2E8F0] p-3.5 text-xs text-[#475569] space-y-1">
-                <div className="font-semibold text-[#0B1A2E]">
+              <div className="rounded-lg bg-[#F7F7FD] border border-[#E4E1F2] p-3.5 text-xs text-[#6B6291] space-y-1">
+                <div className="font-semibold text-[#302072]">
                   {isId ? 'Token QR Kriptografis (HMAC-SHA256)' : 'Cryptographic QR Token (HMAC-SHA256)'}
                 </div>
-                <div className="font-mono text-[11px] break-all text-[#64748B]">{reg.ticket.qrPayload}</div>
-                <div className="text-[11px] text-[#64748B]">
+                <div className="font-mono text-[11px] break-all text-[#6B6291]">{reg.ticket.qrPayload}</div>
+                <div className="text-[11px] text-[#6B6291]">
                   {isId ? 'Diterbitkan:' : 'Issued:'} {formatDateTime(reg.ticket.issuedAt, ticketLocale)}
                 </div>
               </div>
@@ -275,7 +275,7 @@ export function RegistrationPage({
 
           <div className="md:col-span-4 flex flex-col items-center justify-center space-y-3">
             {reg.ticket && <ScannableQrSvg value={reg.ticket.qrPayload} size={184} />}
-            <span className="text-[11px] font-mono text-[#64748B] text-center">
+            <span className="text-[11px] font-mono text-[#6B6291] text-center">
               {isId ? 'Pindai di Meja Check-in BNDCC' : 'Scan at BNDCC Check-in Desk'}
             </span>
           </div>
@@ -294,12 +294,12 @@ export function RegistrationPage({
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 lg:py-16 space-y-10">
         {/* Primary Mode Switch */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#E2E8F0]/60 border border-[#E2E8F0] no-print">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#E4E1F2]/60 border border-[#E4E1F2] no-print">
           <button
             type="button"
             onClick={() => setMode('new')}
             className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              mode === 'new' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569] hover:text-[#0B1A2E]'
+              mode === 'new' ? 'bg-white text-[#302072] shadow-xs' : 'text-[#6B6291] hover:text-[#302072]'
             }`}
           >
             {dict.registration.tabNew}
@@ -308,7 +308,7 @@ export function RegistrationPage({
             type="button"
             onClick={() => setMode('lookup')}
             className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              mode === 'lookup' ? 'bg-white text-[#0B1A2E] shadow-xs' : 'text-[#475569] hover:text-[#0B1A2E]'
+              mode === 'lookup' ? 'bg-white text-[#302072] shadow-xs' : 'text-[#6B6291] hover:text-[#302072]'
             }`}
           >
             {dict.registration.tabLookup}
@@ -317,40 +317,40 @@ export function RegistrationPage({
 
         {mode === 'lookup' ? (
           <div className="space-y-8">
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 max-w-2xl space-y-4">
-              <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">{dict.registration.lookupTitle}</h2>
-              <p className="text-sm text-[#475569]">{dict.registration.lookupHint}</p>
+            <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 max-w-2xl space-y-4">
+              <h2 className="font-display text-2xl font-bold text-[#302072]">{dict.registration.lookupTitle}</h2>
+              <p className="text-sm text-[#6B6291]">{dict.registration.lookupHint}</p>
               <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#6B6291] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={lookupQuery}
                     onChange={(e) => setLookupQuery(e.target.value)}
                     placeholder={dict.registration.lookupPlaceholder}
-                    className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] pl-10 pr-4 py-2.5 text-sm"
+                    className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] pl-10 pr-4 py-2.5 text-sm"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-md bg-[#0B1A2E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#132845] cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-md bg-[#302072] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1B1550] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {dict.registration.lookupBtn}
                 </button>
               </form>
-              <div className="flex flex-wrap gap-3 text-xs text-[#64748B]">
+              <div className="flex flex-wrap gap-3 text-xs text-[#6B6291]">
                 <span>{locale === 'en' ? 'Quick test codes:' : 'Kode uji cepat:'}</span>
                 <button
                   type="button"
                   onClick={() => setLookupQuery('APPC-2026-1001')}
-                  className="font-mono underline hover:text-[#0B1A2E] cursor-pointer"
+                  className="font-mono underline hover:text-[#302072] cursor-pointer"
                 >
                   APPC-2026-1001 (PAID)
                 </button>
                 <button
                   type="button"
                   onClick={() => setLookupQuery('APPC-2026-1004')}
-                  className="font-mono underline hover:text-[#0B1A2E] cursor-pointer"
+                  className="font-mono underline hover:text-[#302072] cursor-pointer"
                 >
                   APPC-2026-1004 (PENDING / RETRY)
                 </button>
@@ -363,40 +363,40 @@ export function RegistrationPage({
                 {lookupResult.status === 'PAID' ? (
                   renderETicketCard(lookupResult)
                 ) : (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 space-y-6 max-w-3xl">
-                    <div className="rounded-lg bg-[#FAF3E3] border border-[#C6932E]/40 p-4 flex items-start gap-3">
-                      <AlertCircle className="w-5 h-5 text-[#A87920] shrink-0 mt-0.5" />
+                  <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 space-y-6 max-w-3xl">
+                    <div className="rounded-lg bg-[#FAF3E3] border border-[#FDE449]/40 p-4 flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-[#302072] shrink-0 mt-0.5" />
                       <div className="space-y-1 text-sm">
-                        <div className="font-semibold text-[#0B1A2E]">{dict.registration.pendingAlertTitle}</div>
-                        <p className="text-[#475569]">{dict.registration.pendingAlertBody}</p>
+                        <div className="font-semibold text-[#302072]">{dict.registration.pendingAlertTitle}</div>
+                        <p className="text-[#6B6291]">{dict.registration.pendingAlertBody}</p>
                       </div>
                     </div>
 
-                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm border-b border-[#E2E8F0] pb-5">
+                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm border-b border-[#E4E1F2] pb-5">
                       <div>
-                        <dt className="text-xs text-[#64748B]">Reg No.</dt>
-                        <dd className="font-mono font-semibold text-[#0B1A2E]">{lookupResult.registrationNumber}</dd>
+                        <dt className="text-xs text-[#6B6291]">Reg No.</dt>
+                        <dd className="font-mono font-semibold text-[#302072]">{lookupResult.registrationNumber}</dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-[#64748B]">Delegate</dt>
-                        <dd className="font-semibold text-[#0B1A2E]">
+                        <dt className="text-xs text-[#6B6291]">Delegate</dt>
+                        <dd className="font-semibold text-[#302072]">
                           {lookupResult.titlePrefix} {lookupResult.fullName}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-[#64748B]">{dict.registration.totalDue}</dt>
-                        <dd className="font-mono font-semibold text-[#0B1A2E] tabular-nums">
+                        <dt className="text-xs text-[#6B6291]">{dict.registration.totalDue}</dt>
+                        <dd className="font-mono font-semibold text-[#302072] tabular-nums">
                           {formatMoney(lookupResult.totalAmount, lookupResult.currency, locale)}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="space-y-3">
-                      <label className="block text-xs font-medium text-[#475569]">{dict.registration.paymentMethod}</label>
+                      <label className="block text-xs font-medium text-[#6B6291]">{dict.registration.paymentMethod}</label>
                       <select
                         value={paymentMethod}
                         onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                        className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                       >
                         <option value="Virtual Account (BCA / Mandiri)">Virtual Account (BCA / Mandiri)</option>
                         <option value="QRIS Instant Payment">QRIS Instant Payment</option>
@@ -408,7 +408,7 @@ export function RegistrationPage({
                       type="button"
                       disabled={busy}
                       onClick={() => handlePaymentOutcome(lookupResult, 'PAID')}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#C6932E] px-6 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-md bg-[#FDE449] px-6 py-3 text-sm font-semibold text-[#120D3A] hover:bg-[#f5d828] cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" />
                       <span>{dict.registration.retryPaymentBtn}</span>
@@ -420,7 +420,7 @@ export function RegistrationPage({
           </div>
         ) : (
           <div className="space-y-8">
-            <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-[#E2E8F0] py-4 no-print">
+            <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-[#E4E1F2] py-4 no-print">
               {[
                 { n: 1, label: dict.registration.step1 },
                 { n: 2, label: dict.registration.step2 },
@@ -430,7 +430,7 @@ export function RegistrationPage({
                 <li
                   key={s.n}
                   className={`flex items-center gap-2.5 text-xs ${
-                    step === s.n ? 'text-[#0B1A2E] font-bold' : step > s.n ? 'text-[#A87920] font-semibold' : 'text-[#64748B]'
+                    step === s.n ? 'text-[#302072] font-bold' : step > s.n ? 'text-[#302072] font-semibold' : 'text-[#6B6291]'
                   }`}
                 >
                   <span className="font-mono tabular-nums">0{s.n}.</span>
@@ -443,22 +443,22 @@ export function RegistrationPage({
               renderETicketCard(activeReg)
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div className="lg:col-span-8 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+                <div className="lg:col-span-8 rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8">
                   {step === 1 && (
                     <form onSubmit={handleContinueStep2} className="space-y-5">
-                      <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                      <h2 className="font-display text-2xl font-bold text-[#302072]">
                         {dict.registration.personalHeading}
                       </h2>
 
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                         <div className="sm:col-span-3">
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.titlePrefix}
                           </label>
                           <select
                             value={titlePrefix}
                             onChange={(e) => setTitlePrefix(e.target.value)}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3 py-2.5 text-sm"
                           >
                             <option value="Dr.">Dr.</option>
                             <option value="Prof.">Prof.</option>
@@ -468,7 +468,7 @@ export function RegistrationPage({
                           </select>
                         </div>
                         <div className="sm:col-span-6">
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.fullName} *
                           </label>
                           <input
@@ -476,26 +476,26 @@ export function RegistrationPage({
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="e.g. Ratna Sari Dewi"
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           />
                         </div>
                         <div className="sm:col-span-3">
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.titleSuffix}
                           </label>
                           <input
                             value={titleSuffix}
                             onChange={(e) => setTitleSuffix(e.target.value)}
                             placeholder="Sp.A(K) / MD"
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           />
                         </div>
                       </div>
-                      <p className="text-xs text-[#64748B] -mt-2">{dict.registration.certificateNote}</p>
+                      <p className="text-xs text-[#6B6291] -mt-2">{dict.registration.certificateNote}</p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.email} *
                           </label>
                           <input
@@ -503,11 +503,11 @@ export function RegistrationPage({
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.phone} *
                           </label>
                           <input
@@ -515,20 +515,20 @@ export function RegistrationPage({
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="+62 812 ..."
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.country} *
                           </label>
                           <select
                             value={countryCode}
                             onChange={(e) => setCountryCode(e.target.value)}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           >
                             {countriesList.map((c) => (
                               <option key={c.code} value={c.code}>
@@ -538,13 +538,13 @@ export function RegistrationPage({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.preferredLocale}
                           </label>
                           <select
                             value={preferredLocale}
                             onChange={(e) => setPreferredLocale(e.target.value as Locale)}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           >
                             <option value="en">English (EN)</option>
                             <option value="id">Bahasa Indonesia (ID)</option>
@@ -553,7 +553,7 @@ export function RegistrationPage({
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                        <label className="block text-xs font-medium text-[#6B6291] mb-1">
                           {dict.registration.institution} *
                         </label>
                         <input
@@ -561,16 +561,16 @@ export function RegistrationPage({
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           placeholder={locale === 'en' ? 'Hospital or University Name' : 'Nama Rumah Sakit atau Universitas'}
-                          className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                          className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                         />
                       </div>
 
-                      <label className="flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-4 text-xs text-[#475569] cursor-pointer">
+                      <label className="flex items-start gap-3 rounded-lg border border-[#E4E1F2] bg-[#F7F7FD] p-4 text-xs text-[#6B6291] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={consentAccepted}
                           onChange={(e) => setConsentAccepted(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-[#0B1A2E]"
+                          className="mt-0.5 w-4 h-4 accent-[#302072]"
                         />
                         <span>{dict.registration.consentText}</span>
                       </label>
@@ -579,7 +579,7 @@ export function RegistrationPage({
 
                       <button
                         type="submit"
-                        className="rounded-md bg-[#0B1A2E] px-7 py-3 text-sm font-semibold text-white hover:bg-[#132845] cursor-pointer"
+                        className="rounded-md bg-[#302072] px-7 py-3 text-sm font-semibold text-white hover:bg-[#1B1550] cursor-pointer"
                       >
                         {dict.registration.continueStep2}
                       </button>
@@ -589,15 +589,15 @@ export function RegistrationPage({
                   {step === 2 && (
                     <div className="space-y-7">
                       <div className="flex flex-wrap items-center justify-between gap-4">
-                        <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                        <h2 className="font-display text-2xl font-bold text-[#302072]">
                           {dict.registration.categoryHeading}
                         </h2>
-                        <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F9FC] border border-[#E2E8F0]">
+                        <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F7FD] border border-[#E4E1F2]">
                           <button
                             type="button"
                             onClick={() => setCurrency('USD')}
                             className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                              currency === 'USD' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                              currency === 'USD' ? 'bg-[#302072] text-white' : 'text-[#6B6291]'
                             }`}
                           >
                             USD ($)
@@ -606,7 +606,7 @@ export function RegistrationPage({
                             type="button"
                             onClick={() => setCurrency('IDR')}
                             className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                              currency === 'IDR' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                              currency === 'IDR' ? 'bg-[#302072] text-white' : 'text-[#6B6291]'
                             }`}
                           >
                             IDR (Rp)
@@ -632,18 +632,18 @@ export function RegistrationPage({
                               onClick={() => setCategoryId(cat.id)}
                               className={`w-full text-left rounded-lg border p-4 sm:p-5 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                                 selected
-                                  ? 'border-[#0B1A2E] bg-[#F7F9FC]'
-                                  : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
+                                  ? 'border-[#302072] bg-[#F7F7FD]'
+                                  : 'border-[#E4E1F2] bg-white hover:border-[#94A3B8]'
                               }`}
                             >
                               <div className="space-y-1">
-                                <div className="text-xs font-mono text-[#64748B]">
+                                <div className="text-xs font-mono text-[#6B6291]">
                                   {cat.code} · {Math.max(0, cat.quota - cat.registeredCount)} {dict.common.seatsRemaining}
                                 </div>
-                                <div className="font-semibold text-[#0B1A2E]">{cat.name[locale]}</div>
-                                <div className="text-xs text-[#475569]">{cat.description[locale]}</div>
+                                <div className="font-semibold text-[#302072]">{cat.name[locale]}</div>
+                                <div className="text-xs text-[#6B6291]">{cat.description[locale]}</div>
                               </div>
-                              <div className="font-mono text-lg font-semibold text-[#0B1A2E] tabular-nums shrink-0">
+                              <div className="font-mono text-lg font-semibold text-[#302072] tabular-nums shrink-0">
                                 {formatMoney(price, currency, locale)}
                               </div>
                             </button>
@@ -651,8 +651,8 @@ export function RegistrationPage({
                         })}
                       </div>
 
-                      <div className="space-y-3 border-t border-[#E2E8F0] pt-6">
-                        <h3 className="font-display text-xl font-bold text-[#0B1A2E]">
+                      <div className="space-y-3 border-t border-[#E4E1F2] pt-6">
+                        <h3 className="font-display text-xl font-bold text-[#302072]">
                           {dict.registration.workshopsHeading}
                         </h3>
                         {workshops.map((ws) => {
@@ -662,7 +662,7 @@ export function RegistrationPage({
                             <label
                               key={ws.id}
                               className={`rounded-lg border p-4 flex items-start justify-between gap-4 cursor-pointer ${
-                                checked ? 'border-[#0B1A2E] bg-[#F7F9FC]' : 'border-[#E2E8F0] bg-white'
+                                checked ? 'border-[#302072] bg-[#F7F7FD]' : 'border-[#E4E1F2] bg-white'
                               }`}
                             >
                               <div className="flex items-start gap-3">
@@ -670,16 +670,16 @@ export function RegistrationPage({
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() => toggleWorkshop(ws.id)}
-                                  className="mt-1 w-4 h-4 accent-[#0B1A2E]"
+                                  className="mt-1 w-4 h-4 accent-[#302072]"
                                 />
                                 <div>
-                                  <div className="text-sm font-semibold text-[#0B1A2E]">{ws.title[locale]}</div>
-                                  <div className="text-xs text-[#64748B] mt-0.5">
+                                  <div className="text-sm font-semibold text-[#302072]">{ws.title[locale]}</div>
+                                  <div className="text-xs text-[#6B6291] mt-0.5">
                                     {ws.dateLabel[locale]} · {ws.quota - ws.enrolledCount} {dict.common.seatsRemaining}
                                   </div>
                                 </div>
                               </div>
-                              <span className="font-mono text-sm font-semibold text-[#0B1A2E] tabular-nums shrink-0">
+                              <span className="font-mono text-sm font-semibold text-[#302072] tabular-nums shrink-0">
                                 +{formatMoney(price, currency, locale)}
                               </span>
                             </label>
@@ -693,7 +693,7 @@ export function RegistrationPage({
                         <button
                           type="button"
                           onClick={() => setStep(1)}
-                          className="rounded-md border border-[#E2E8F0] px-5 py-2.5 text-sm text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                          className="rounded-md border border-[#E4E1F2] px-5 py-2.5 text-sm text-[#6B6291] hover:text-[#302072] cursor-pointer"
                         >
                           {dict.registration.back}
                         </button>
@@ -701,7 +701,7 @@ export function RegistrationPage({
                           type="button"
                           disabled={busy}
                           onClick={handleLockAndProceed}
-                          className="rounded-md bg-[#C6932E] px-7 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] disabled:opacity-60 cursor-pointer"
+                          className="rounded-md bg-[#FDE449] px-7 py-3 text-sm font-semibold text-[#120D3A] hover:bg-[#f5d828] disabled:opacity-60 cursor-pointer"
                         >
                           {busy ? dict.common.loading : dict.registration.proceedPayment}
                         </button>
@@ -711,23 +711,23 @@ export function RegistrationPage({
 
                   {step === 3 && activeReg && (
                     <div className="space-y-6">
-                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                      <div className="flex items-center justify-between border-b border-[#E4E1F2] pb-4">
                         <div>
-                          <p className="text-xs font-mono text-[#64748B]">{activeReg.registrationNumber}</p>
-                          <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                          <p className="text-xs font-mono text-[#6B6291]">{activeReg.registrationNumber}</p>
+                          <h2 className="font-display text-2xl font-bold text-[#302072]">
                             {dict.registration.paymentHeading}
                           </h2>
                         </div>
-                        <ShieldCheck className="w-5 h-5 text-[#0B1A2E]" />
+                        <ShieldCheck className="w-5 h-5 text-[#302072]" />
                       </div>
 
                       {activeReg.payments.length > 0 && activeReg.status === 'PENDING_PAYMENT' && (
-                        <div className="rounded-lg bg-[#FAF3E3] border border-[#C6932E]/40 p-4 flex items-start gap-3">
-                          <AlertCircle className="w-5 h-5 text-[#A87920] shrink-0 mt-0.5" />
+                        <div className="rounded-lg bg-[#FAF3E3] border border-[#FDE449]/40 p-4 flex items-start gap-3">
+                          <AlertCircle className="w-5 h-5 text-[#302072] shrink-0 mt-0.5" />
                           <div className="space-y-1 text-sm">
-                            <div className="font-semibold text-[#0B1A2E]">{dict.registration.pendingAlertTitle}</div>
-                            <p className="text-[#475569]">{dict.registration.pendingAlertBody}</p>
-                            <p className="text-xs font-mono text-[#64748B]">
+                            <div className="font-semibold text-[#302072]">{dict.registration.pendingAlertTitle}</div>
+                            <p className="text-[#6B6291]">{dict.registration.pendingAlertBody}</p>
+                            <p className="text-xs font-mono text-[#6B6291]">
                               Last attempt: {activeReg.payments[0].status} · Ref {activeReg.payments[0].externalRef}
                             </p>
                           </div>
@@ -736,11 +736,11 @@ export function RegistrationPage({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">Gateway</label>
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">Gateway</label>
                           <select
                             value={gateway}
                             onChange={(e) => setGateway(e.target.value as 'Xendit' | 'Stripe' | 'Midtrans')}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           >
                             <option value="Xendit">Xendit (Indonesia / ASEAN)</option>
                             <option value="Midtrans">Midtrans (IDR VA / QRIS)</option>
@@ -748,13 +748,13 @@ export function RegistrationPage({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#475569] mb-1">
+                          <label className="block text-xs font-medium text-[#6B6291] mb-1">
                             {dict.registration.paymentMethod}
                           </label>
                           <select
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                            className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                           >
                             <option value="Virtual Account (BCA / Mandiri)">Virtual Account (BCA / Mandiri)</option>
                             <option value="QRIS Instant Payment">QRIS Instant Payment</option>
@@ -765,7 +765,7 @@ export function RegistrationPage({
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#64748B] leading-relaxed rounded-lg bg-[#F7F9FC] p-4 border border-[#E2E8F0]">
+                      <p className="text-xs text-[#6B6291] leading-relaxed rounded-lg bg-[#F7F7FD] p-4 border border-[#E4E1F2]">
                         {dict.registration.sandboxHint}
                       </p>
 
@@ -776,7 +776,7 @@ export function RegistrationPage({
                           type="button"
                           disabled={busy}
                           onClick={() => handlePaymentOutcome(activeReg, 'PAID')}
-                          className="inline-flex items-center gap-2 rounded-md bg-[#C6932E] px-6 py-3 text-sm font-semibold text-[#071222] hover:bg-[#D9A744] disabled:opacity-60 cursor-pointer"
+                          className="inline-flex items-center gap-2 rounded-md bg-[#FDE449] px-6 py-3 text-sm font-semibold text-[#120D3A] hover:bg-[#f5d828] disabled:opacity-60 cursor-pointer"
                         >
                           <CreditCard className="w-4 h-4" />
                           <span>{dict.registration.payNowSuccess}</span>
@@ -786,7 +786,7 @@ export function RegistrationPage({
                           type="button"
                           disabled={busy}
                           onClick={() => handlePaymentOutcome(activeReg, 'EXPIRED')}
-                          className="rounded-md border border-[#E2E8F0] px-4 py-2.5 text-xs font-medium text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                          className="rounded-md border border-[#E4E1F2] px-4 py-2.5 text-xs font-medium text-[#6B6291] hover:text-[#302072] cursor-pointer"
                         >
                           {dict.registration.simulateExpired}
                         </button>
@@ -795,7 +795,7 @@ export function RegistrationPage({
                           type="button"
                           disabled={busy}
                           onClick={() => handlePaymentOutcome(activeReg, 'FAILED')}
-                          className="rounded-md border border-[#E2E8F0] px-4 py-2.5 text-xs font-medium text-[#475569] hover:text-[#0B1A2E] cursor-pointer"
+                          className="rounded-md border border-[#E4E1F2] px-4 py-2.5 text-xs font-medium text-[#6B6291] hover:text-[#302072] cursor-pointer"
                         >
                           {dict.registration.simulateFailed}
                         </button>
@@ -805,7 +805,7 @@ export function RegistrationPage({
                 </div>
 
                 {/* Order Summary Sidebar */}
-                <aside className="lg:col-span-4 rounded-xl bg-[#0B1A2E] text-white p-6 space-y-5">
+                <aside className="lg:col-span-4 rounded-xl bg-[#302072] text-white p-6 space-y-5">
                   <h3 className="font-display text-xl font-bold text-white">{dict.registration.summaryTitle}</h3>
                   <div className="space-y-3 text-sm border-b border-white/12 pb-4">
                     <div className="flex items-start justify-between gap-3">
@@ -819,7 +819,7 @@ export function RegistrationPage({
                       .map((ws) => (
                         <div key={ws.id} className="flex items-start justify-between gap-3 text-xs">
                           <span className="text-slate-300">{ws.title[locale]}</span>
-                          <span className="font-mono text-[#E6BC63] tabular-nums shrink-0">
+                          <span className="font-mono text-[#FDE449] tabular-nums shrink-0">
                             +{formatMoney(currency === 'USD' ? ws.priceUSD : ws.priceIDR, currency, locale)}
                           </span>
                         </div>
@@ -827,7 +827,7 @@ export function RegistrationPage({
                   </div>
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm font-medium text-slate-300">{dict.registration.totalDue}</span>
-                    <span className="font-mono text-2xl font-semibold text-[#E6BC63] tabular-nums">
+                    <span className="font-mono text-2xl font-semibold text-[#FDE449] tabular-nums">
                       {formatMoney(
                         activeReg ? activeReg.totalAmount : estimatedTotal,
                         activeReg ? activeReg.currency : currency,

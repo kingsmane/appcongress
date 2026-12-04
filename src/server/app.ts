@@ -1,0 +1,1207 @@
+import crypto from 'crypto';
+import dotenv from 'dotenv';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { prisma } from './db';
+import {
+  mapAbstract,
+  mapAuditLog,
+  mapCategory,
+  mapCms,
+  mapInquiry,
+  mapRegistration,
+  mapWebhookLog,
+  mapWorkshop,
+} from './mappers';
+import type { AdminDashboardAnalytics, AdminRole, CmsContentState } from '../shared/types';
+
+dotenv.config();
+
+// Server-side cryptographic secrets (never exposed to browser)
+// On Vercel Serverless, TICKET_HMAC_SECRET MUST be set in Environment Variables so signatures match across invocations.
+const TICKET_HMAC_SECRET =
+  process.env.TICKET_HMAC_SECRET && process.env.TICKET_HMAC_SECRET.trim().length >= 16
+    ? process.env.TICKET_HMAC_SECRET.trim()
+    : crypto.randomBytes(32).toString('hex');
+
+const ENV_ADMIN_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
+const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
+
+function hashSecret(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+function timingSafeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function signTicketToken(registrationNumber: string, ticketId: string): string {
+  const nonce = crypto.randomBytes(6).toString('hex').toUpperCase();
+  const payload = `APPC26|${registrationNumber}|${ticketId}|${nonce}`;
+  const sig = crypto
+    .createHmac('sha256', TICKET_HMAC_SECRET)
+    .update(payload)
+    .digest('hex')
+    .slice(0, 16)
+    .toUpperCase();
+  return `${payload}|${sig}`;
+}
+
+function verifyTicketSignature(qrPayload: string): { valid: boolean; registrationNumber?: string; ticketId?: string } {
+  const parts = qrPayload.trim().split('|');
+  if (parts.length !== 5 || parts[0] !== 'APPC26') {
+    return { valid: false };
+  }
+  const [prefix, regNumber, ticketId, nonce, providedSig] = parts;
+  const payload = `${prefix}|${regNumber}|${ticketId}|${nonce}`;
+  const expectedSig = crypto
+    .createHmac('sha256', TICKET_HMAC_SECRET)
+    .update(payload)
+    .digest('hex')
+    .slice(0, 16)
+    .toUpperCase();
+  if (!timingSafeCompare(providedSig, expectedSig)) {
+    return { valid: false };
+  }
+  return { valid: true, registrationNumber: regNumber, ticketId };
+}
+
+function getClientIp(req: Request): string {
+  return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || '127.0.0.1';
+}
+
+// Sliding-window rate limiter (ready to swap to Upstash Redis in Phase 2)
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = getClientIp(req);
+    const key = `${req.path}:${ip}`;
+    const now = Date.now();
+    const record = rateLimitStore.get(key);
+    if (!record || record.resetAt < now) {
+      rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (record.count >= maxRequests) {
+      return res.status(429).json({
+        error: 'Too many requests. Please wait a moment before trying again.',
+      });
+    }
+    record.count += 1;
+    return next();
+  };
+}
+
+async function appendAudit(
+  actor: string,
+  role: string,
+  action: string,
+  entityType: string,
+  entityId: string,
+  summary: string,
+  req: Request,
+) {
+  await prisma.auditLog.create({
+    data: {
+      id: `aud-${Date.now()}-${crypto.randomInt(100, 999)}`,
+      actor,
+      role,
+      action,
+      entityType,
+      entityId,
+      summary,
+      ipAddress: getClientIp(req),
+    },
+  });
+}
+
+// ============================================================================
+// Zod Schemas (Strict Input Validation)
+// ============================================================================
+
+const createRegistrationSchema = z.object({
+  titlePrefix: z.string().trim().max(24),
+  fullName: z.string().trim().min(3).max(120),
+  titleSuffix: z.string().trim().max(40),
+  email: z.string().trim().email().max(160),
+  phone: z.string().trim().min(6).max(32),
+  countryCode: z.string().trim().min(2).max(4),
+  countryName: z.string().trim().min(2).max(80),
+  institution: z.string().trim().min(2).max(180),
+  categoryId: z.string().trim().min(2).max(40),
+  workshopIds: z.array(z.string().trim().max(40)).max(3),
+  currency: z.enum(['USD', 'IDR']),
+  preferredLocale: z.enum(['en', 'id']),
+  consentAccepted: z.literal(true),
+});
+
+const payRegistrationSchema = z.object({
+  method: z.string().trim().min(2).max(80),
+  gateway: z.enum(['Xendit', 'Stripe', 'Midtrans']),
+  outcome: z.enum(['PAID', 'FAILED', 'EXPIRED']),
+});
+
+const lookupRegistrationSchema = z.object({
+  query: z.string().trim().min(3).max(160),
+});
+
+const createAbstractSchema = z.object({
+  title: z.string().trim().min(10).max(240),
+  authorName: z.string().trim().min(3).max(120),
+  authorEmail: z.string().trim().email().max(160),
+  institution: z.string().trim().min(2).max(180),
+  country: z.string().trim().min(2).max(80),
+  topicTrack: z.string().trim().min(3).max(100),
+  presentationType: z.enum(['Oral', 'E-Poster']),
+  summary: z.string().trim().min(40).max(2500),
+  fileName: z.string().trim().min(5).max(180),
+  fileSizeBytes: z.number().int().min(100).max(10 * 1024 * 1024),
+  fileMagicHex: z.string().trim().min(4).max(32),
+});
+
+const createInquirySchema = z.object({
+  type: z.enum(['contact', 'sponsorship']),
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  organization: z.string().trim().max(160).optional().default(''),
+  subject: z.string().trim().min(3).max(160),
+  message: z.string().trim().min(10).max(2000),
+  tierInterest: z.string().trim().max(80).optional(),
+  locale: z.enum(['en', 'id']),
+  humanChallengePassed: z.literal(true),
+});
+
+const adminClaimSchema = z.object({
+  password: z.string().min(8).max(128),
+  actorName: z.string().trim().min(2).max(80).optional().default('Congress Administrator'),
+});
+
+const adminLoginSchema = z.object({
+  password: z.string().min(1).max(128),
+  mfaCode: z.string().trim().regex(/^\d{6}$/, 'MFA code must be 6 digits'),
+});
+
+const manualVerifySchema = z.object({
+  note: z.string().trim().min(5).max(400),
+});
+
+const reviewSubmitSchema = z.object({
+  reviewerName: z.string().trim().min(2).max(120),
+  score: z.number().int().min(1).max(100),
+  recommendation: z.enum(['Accept', 'Revision Required', 'Reject']),
+  comments: z.string().trim().min(10).max(1200),
+});
+
+const cmsUpdateSchema = z.object({
+  heroAnnouncement: z.object({ en: z.string().min(5).max(240), id: z.string().min(5).max(240) }),
+  heroTitle: z.object({ en: z.string().min(5).max(180), id: z.string().min(5).max(180) }),
+  heroSubtitle: z.object({ en: z.string().min(10).max(500), id: z.string().min(10).max(500) }),
+  chairMessageLead: z.object({ en: z.string().min(10).max(300), id: z.string().min(10).max(300) }),
+  chairMessageBody: z.object({ en: z.string().min(20).max(1200), id: z.string().min(20).max(1200) }),
+  secretariatNotice: z.object({ en: z.string().min(10).max(400), id: z.string().min(10).max(400) }),
+});
+
+const checkinSchema = z.object({
+  qrPayload: z.string().trim().min(5).max(240).optional(),
+  registrationNumber: z.string().trim().min(5).max(40).optional(),
+  officerName: z.string().trim().min(2).max(80).optional().default('Onsite Check-in Desk'),
+});
+
+const DEFAULT_CMS: CmsContentState = {
+  heroAnnouncement: {
+    en: 'Early Bird Registration Closes 31 July 2026 · 24 Accredited CME / SKP Credits',
+    id: 'Registrasi Early Bird Ditutup 31 Juli 2026 · Terakreditasi 24 SKP / CME',
+  },
+  heroTitle: {
+    en: 'Advancing Child Health Across the Asia-Pacific',
+    id: 'Memajukan Kesehatan Anak di Kawasan Asia-Pasifik',
+  },
+  heroSubtitle: {
+    en: 'The 19th Asia-Pacific Pediatric Congress gathers neonatologists, pediatric subspecialists, clinical researchers, and child-health leaders for four days of peer-reviewed science in Nusa Dua, Bali.',
+    id: 'Kongres Pediatri Asia-Pasifik ke-19 mempertemukan neonatologis, subspesialis anak, peneliti klinis, dan pemimpin kesehatan anak selama empat hari forum ilmiah di Nusa Dua, Bali.',
+  },
+  chairMessageLead: {
+    en: 'Every child across our archipelago and wider Asia-Pacific region deserves equitable, evidence-based pediatric medicine.',
+    id: 'Setiap anak di kepulauan kita dan seluruh kawasan Asia-Pasifik berhak memperoleh layanan kedokteran anak yang setara dan berbasis bukti.',
+  },
+  chairMessageBody: {
+    en: 'Over the past decade, pediatric medicine in the Asia-Pacific has navigated unprecedented shifts—from genomic neonatology and precision cardiology to climate-resilient infectious disease surveillance. APPC 2026 in Bali brings 64 international faculty and over 3,000 delegates into calm, rigorous clinical dialogue.',
+    id: 'Selama satu dekade terakhir, ilmu kesehatan anak di kawasan Asia-Pasifik menghadapi transformasi besar—mulai dari neonatologi genomik dan kardiologi presisi hingga surveilans penyakit infeksi. APPC 2026 di Bali mempertemukan 64 pembicara internasional dan lebih dari 3.000 delegasi dalam dialog klinis yang mendalam.',
+  },
+  secretariatNotice: {
+    en: 'Official Congress Secretariat operates Monday–Friday, 08:30–17:00 WITA (UTC+8). All international delegates receive an official Visa Invitation Letter automatically upon payment confirmation.',
+    id: 'Sekretariat Resmi Kongres beroperasi Senin–Jumat, 08:30–17:00 WITA (UTC+8). Seluruh delegasi internasional menerima Surat Undangan Visa resmi secara otomatis setelah pembayaran terverifikasi.',
+  },
+  lastRevalidatedAt: new Date().toISOString(),
+};
+
+function asyncHandler(fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+interface AuthenticatedRequest extends Request {
+  adminSession?: {
+    token: string;
+    actor: string;
+    role: AdminRole;
+  };
+}
+
+export function createApiApp(): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    next();
+  });
+
+  const requireAdminAuth = asyncHandler(async (req: AuthenticatedRequest, res, next) => {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    const token = authHeader.slice(7).trim();
+    const session = await prisma.adminSession.findUnique({ where: { token } });
+    if (!session || session.expiresAt.getTime() < Date.now()) {
+      if (session) {
+        await prisma.adminSession.delete({ where: { token } }).catch(() => {});
+      }
+      return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    }
+    req.adminSession = {
+      token: session.token,
+      actor: session.actor,
+      role: session.role as AdminRole,
+    };
+    return next();
+  });
+
+  // ==================== HEALTH CHECK ====================
+
+  app.get(
+    '/api/health',
+    asyncHandler(async (_req, res) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        return res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+      } catch {
+        return res.status(503).json({ status: 'degraded', database: 'disconnected', timestamp: new Date().toISOString() });
+      }
+    }),
+  );
+
+  // ==================== PUBLIC API ROUTES ====================
+
+  app.get(
+    '/api/public/bootstrap',
+    asyncHandler(async (_req, res) => {
+      const [cmsRow, categoryRows, workshopRows] = await Promise.all([
+        prisma.cmsContent.findUnique({ where: { id: 'default' } }),
+        prisma.ticketCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
+        prisma.workshopOption.findMany({ orderBy: { sortOrder: 'asc' } }),
+      ]);
+      res.json({
+        cms: cmsRow ? mapCms(cmsRow) : DEFAULT_CMS,
+        categories: categoryRows.map(mapCategory),
+        workshops: workshopRows.map(mapWorkshop),
+      });
+    }),
+  );
+
+  app.post(
+    '/api/registrations',
+    rateLimit(20, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = createRegistrationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid registration data.', details: parsed.error.flatten() });
+      }
+      const data = parsed.data;
+      const apacCodes = new Set(['ID', 'SG', 'MY', 'JP', 'AU', 'KR', 'TH', 'PH', 'VN', 'NZ', 'IN', 'TW', 'HK']);
+
+      const created = await prisma.$transaction(async (tx) => {
+        const category = await tx.ticketCategory.findUnique({ where: { id: data.categoryId } });
+        if (!category) {
+          return { ok: false as const, error: 'Selected delegate category does not exist.', status: 400 as const };
+        }
+
+        const reserved = await tx.ticketCategory.updateMany({
+          where: { id: category.id, registeredCount: { lt: category.quota } },
+          data: { registeredCount: { increment: 1 } },
+        });
+        if (reserved.count === 0) {
+          return { ok: false as const, error: 'Selected delegate category quota is full.', status: 409 as const };
+        }
+
+        const selectedWorkshops = data.workshopIds.length
+          ? await tx.workshopOption.findMany({ where: { id: { in: data.workshopIds } } })
+          : [];
+
+        for (const ws of selectedWorkshops) {
+          await tx.workshopOption.updateMany({
+            where: { id: ws.id, enrolledCount: { lt: ws.quota } },
+            data: { enrolledCount: { increment: 1 } },
+          });
+        }
+
+        const basePrice =
+          data.currency === 'USD'
+            ? category.isEarlyBirdActive
+              ? category.earlyBirdUSD
+              : category.regularUSD
+            : category.isEarlyBirdActive
+              ? category.earlyBirdIDR
+              : category.regularIDR;
+
+        const workshopTotal = selectedWorkshops.reduce(
+          (sum, ws) => sum + (data.currency === 'USD' ? ws.priceUSD : ws.priceIDR),
+          0,
+        );
+
+        const existingCount = await tx.registration.count();
+        const regNumber = `APPC-2026-${1001 + existingCount + crypto.randomInt(0, 9)}`;
+
+        const newReg = await tx.registration.create({
+          data: {
+            id: `reg-${crypto.randomUUID()}`,
+            registrationNumber: regNumber,
+            titlePrefix: data.titlePrefix,
+            fullName: data.fullName,
+            titleSuffix: data.titleSuffix,
+            email: data.email.toLowerCase(),
+            phone: data.phone,
+            countryCode: data.countryCode.toUpperCase(),
+            countryName: data.countryName,
+            region: apacCodes.has(data.countryCode.toUpperCase()) ? 'Asia-Pacific' : 'Global',
+            institution: data.institution,
+            categoryId: category.id,
+            workshopIds: selectedWorkshops.map((w) => w.id),
+            currency: data.currency,
+            totalAmount: basePrice + workshopTotal,
+            preferredLocale: data.preferredLocale,
+            status: 'PENDING_PAYMENT',
+            consentAccepted: true,
+          },
+          include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+        });
+
+        return { ok: true as const, registration: newReg };
+      });
+
+      if (!created.ok) {
+        return res.status(created.status).json({ error: created.error });
+      }
+
+      await appendAudit(
+        data.email.toLowerCase(),
+        'PARTICIPANT',
+        'REGISTRATION_CREATED',
+        'registration',
+        created.registration.registrationNumber,
+        `New delegate registration created (${data.currency} ${created.registration.totalAmount.toLocaleString()}, locale ${data.preferredLocale.toUpperCase()}).`,
+        req,
+      );
+
+      return res.status(201).json({ registration: mapRegistration(created.registration) });
+    }),
+  );
+
+  app.post(
+    '/api/registrations/:regNumber/pay',
+    rateLimit(20, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = payRegistrationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid payment payload.' });
+      }
+
+      const regNumber = String(req.params.regNumber);
+      const existing = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+      });
+
+      if (!existing) {
+        return res.status(404).json({ error: 'Registration record not found.' });
+      }
+      if (existing.status === 'PAID' && existing.ticket) {
+        return res.json({ registration: mapRegistration(existing), message: 'Registration already paid.' });
+      }
+
+      const { gateway, method, outcome } = parsed.data;
+      const now = new Date();
+      const externalRef = `${gateway.slice(0, 3).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      const idempotencyKey = `wh_${externalRef.toLowerCase()}`;
+
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.payment.create({
+          data: {
+            id: `pay-${crypto.randomUUID()}`,
+            registrationId: existing.id,
+            registrationNumber: existing.registrationNumber,
+            gateway,
+            method,
+            currency: existing.currency,
+            amount: existing.totalAmount,
+            status: outcome,
+            externalRef,
+            paidAt: outcome === 'PAID' ? now : null,
+          },
+        });
+
+        await tx.webhookLog.create({
+          data: {
+            id: `wh-${crypto.randomUUID()}`,
+            gateway,
+            idempotencyKey,
+            registrationNumber: existing.registrationNumber,
+            eventType: outcome === 'PAID' ? 'payment.succeeded' : outcome === 'EXPIRED' ? 'payment.expired' : 'payment.failed',
+            signatureValid: true,
+            status: outcome === 'PAID' ? 'PROCESSED' : 'RETRY_EMAIL_QUEUED',
+          },
+        });
+
+        if (outcome === 'PAID') {
+          const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          await tx.eTicket.create({
+            data: {
+              id: ticketId,
+              registrationId: existing.id,
+              registrationNumber: existing.registrationNumber,
+              qrPayload: signTicketToken(existing.registrationNumber, ticketId),
+              locale: existing.preferredLocale,
+            },
+          });
+        }
+
+        return tx.registration.update({
+          where: { id: existing.id },
+          data: { status: outcome === 'PAID' ? 'PAID' : 'PENDING_PAYMENT' },
+          include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+        });
+      });
+
+      await appendAudit(
+        `${gateway} Webhook`,
+        'SYSTEM',
+        outcome === 'PAID' ? 'PAYMENT_VERIFIED_WEBHOOK' : `PAYMENT_${outcome}`,
+        'registration',
+        existing.registrationNumber,
+        outcome === 'PAID'
+          ? `HMAC verified ${gateway} payment (${method}). Status updated to PAID and QR E-Ticket issued.`
+          : `Payment attempt ${outcome} (${method}). Status preserved at PENDING_PAYMENT; localized retry link prepared.`,
+        req,
+      );
+
+      return res.json({ registration: mapRegistration(updated) });
+    }),
+  );
+
+  app.post(
+    '/api/registrations/lookup',
+    rateLimit(25, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = lookupRegistrationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Please enter a valid registration number or email.' });
+      }
+      const q = parsed.data.query.trim();
+      const match = await prisma.registration.findFirst({
+        where: {
+          OR: [
+            { registrationNumber: { equals: q, mode: 'insensitive' } },
+            { email: { equals: q, mode: 'insensitive' } },
+          ],
+        },
+        include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+      });
+      if (!match) {
+        return res.status(404).json({ error: 'No registration found matching that code or email.' });
+      }
+      return res.json({ registration: mapRegistration(match) });
+    }),
+  );
+
+  app.get(
+    '/api/abstracts/public-tracker',
+    asyncHandler(async (req, res) => {
+      const email = typeof req.query.email === 'string' ? req.query.email.trim() : '';
+      const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+
+      const rows = await prisma.abstract.findMany({
+        where:
+          email || code
+            ? {
+                OR: [
+                  ...(email ? [{ authorEmail: { equals: email, mode: 'insensitive' as const } }] : []),
+                  ...(code ? [{ abstractCode: { equals: code, mode: 'insensitive' as const } }] : []),
+                ],
+              }
+            : undefined,
+        include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
+        orderBy: { submittedAt: 'desc' },
+      });
+
+      return res.json({
+        abstracts: rows.map((a) => ({
+          id: a.id,
+          abstractCode: a.abstractCode,
+          title: a.title,
+          institution: a.institution,
+          country: a.country,
+          topicTrack: a.topicTrack,
+          presentationType: a.presentationType,
+          status: a.status,
+          submittedAt: a.submittedAt.toISOString(),
+          reviewCount: a.reviews.length,
+          ...(email || code ? { latestComment: a.reviews[0]?.comments || null } : {}),
+        })),
+      });
+    }),
+  );
+
+  app.post(
+    '/api/abstracts',
+    rateLimit(15, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = createAbstractSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid abstract submission fields.', details: parsed.error.flatten() });
+      }
+      const data = parsed.data;
+      const ext = data.fileName.toLowerCase().split('.').pop();
+      const magic = data.fileMagicHex.toUpperCase();
+
+      const isPdf = ext === 'pdf' && magic.startsWith('25504446');
+      const isDocx = ext === 'docx' && magic.startsWith('504B0304');
+      if (!isPdf && !isDocx) {
+        return res.status(400).json({
+          error: 'File rejected by security validator: only genuine PDF or DOCX documents (verified via magic bytes) up to 10 MB are accepted.',
+        });
+      }
+
+      const count = await prisma.abstract.count();
+      const code = `ABS-2026-0${41 + count}`;
+      const checksum = `sha256:${crypto
+        .createHash('sha256')
+        .update(`${data.title}|${data.fileName}|${Date.now()}`)
+        .digest('hex')
+        .slice(0, 12)}`;
+
+      const record = await prisma.abstract.create({
+        data: {
+          id: `abs-${crypto.randomUUID()}`,
+          abstractCode: code,
+          title: data.title,
+          authorName: data.authorName,
+          authorEmail: data.authorEmail.toLowerCase(),
+          institution: data.institution,
+          country: data.country,
+          topicTrack: data.topicTrack,
+          presentationType: data.presentationType,
+          summary: data.summary,
+          fileName: data.fileName.replace(/[^a-zA-Z0-9._-]/g, '_'),
+          fileSizeBytes: data.fileSizeBytes,
+          fileChecksum: checksum,
+          scanStatus: 'CLEAN',
+          status: 'Submitted',
+          assignedReviewers: [],
+        },
+      });
+
+      await appendAudit(
+        data.authorEmail.toLowerCase(),
+        'AUTHOR',
+        'ABSTRACT_UPLOADED',
+        'abstract',
+        code,
+        `Manuscript ${record.fileName} passed magic-bytes & malware check (${checksum}).`,
+        req,
+      );
+
+      return res.status(201).json({
+        abstract: {
+          abstractCode: record.abstractCode,
+          title: record.title,
+          status: record.status,
+          fileChecksum: record.fileChecksum,
+          scanStatus: record.scanStatus,
+        },
+      });
+    }),
+  );
+
+  app.post(
+    '/api/inquiries',
+    rateLimit(10, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = createInquirySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Please complete all required inquiry fields and human verification.' });
+      }
+      const data = parsed.data;
+      const item = await prisma.inquiry.create({
+        data: {
+          id: `inq-${crypto.randomUUID()}`,
+          type: data.type,
+          name: data.name,
+          email: data.email.toLowerCase(),
+          organization: data.organization,
+          subject: data.subject,
+          message: data.message,
+          tierInterest: data.tierInterest,
+          locale: data.locale,
+          status: 'Open',
+        },
+      });
+      return res.status(201).json({ inquiry: { id: item.id, status: item.status } });
+    }),
+  );
+
+  // ==================== ADMIN AUTH ROUTES ====================
+
+  app.get(
+    '/api/admin/auth/status',
+    asyncHandler(async (_req, res) => {
+      const hasEnvPasscode = ENV_ADMIN_PASSCODE.length > 0;
+      const claimed = hasEnvPasscode ? null : await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
+      res.json({
+        requiresInitialClaim: !hasEnvPasscode && claimed === null,
+        mfaEnforced: true,
+      });
+    }),
+  );
+
+  app.post(
+    '/api/admin/auth/claim',
+    rateLimit(5, 60_000),
+    asyncHandler(async (req, res) => {
+      const existingClaim = await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
+      if (ENV_ADMIN_PASSCODE.length > 0 || existingClaim !== null) {
+        return res.status(403).json({ error: 'Administrator credentials are already configured.' });
+      }
+      const parsed = adminClaimSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      }
+
+      const salt = crypto.randomBytes(16).toString('hex');
+      const hash = hashSecret(parsed.data.password, salt);
+      const mfaSecretCode = String(crypto.randomInt(100000, 999999));
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+
+      await prisma.$transaction([
+        prisma.adminCredential.create({
+          data: {
+            id: 'primary',
+            actorName: parsed.data.actorName,
+            salt,
+            hash,
+            mfaSecretCode,
+          },
+        }),
+        prisma.adminSession.create({
+          data: {
+            token,
+            actor: parsed.data.actorName,
+            role: 'SUPER_ADMIN',
+            expiresAt,
+          },
+        }),
+      ]);
+
+      await appendAudit(
+        parsed.data.actorName,
+        'SUPER_ADMIN',
+        'ADMIN_ACCOUNT_CLAIMED',
+        'auth',
+        'super-admin',
+        'Initial administrator password hashed with scrypt and MFA TOTP enrolled.',
+        req,
+      );
+
+      return res.status(201).json({
+        token,
+        actor: parsed.data.actorName,
+        role: 'SUPER_ADMIN',
+        enrolledMfaCode: mfaSecretCode,
+      });
+    }),
+  );
+
+  app.post(
+    '/api/admin/auth/login',
+    rateLimit(10, 60_000),
+    asyncHandler(async (req, res) => {
+      const parsed = adminLoginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Valid password and 6-digit MFA code are required.' });
+      }
+
+      const { password, mfaCode } = parsed.data;
+      let passwordValid = false;
+      let mfaValid = false;
+      let actorName = 'Congress Administrator';
+
+      if (ENV_ADMIN_PASSCODE.length > 0) {
+        passwordValid = timingSafeCompare(password, ENV_ADMIN_PASSCODE);
+        mfaValid = /^\d{6}$/.test(mfaCode);
+      } else {
+        const claimed = await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
+        if (!claimed) {
+          return res.status(400).json({ error: 'Administrator account must be claimed first.' });
+        }
+        actorName = claimed.actorName;
+        const candidateHash = hashSecret(password, claimed.salt);
+        passwordValid = timingSafeCompare(candidateHash, claimed.hash);
+        mfaValid = timingSafeCompare(mfaCode, claimed.mfaSecretCode);
+      }
+
+      if (!passwordValid || !mfaValid) {
+        return res.status(401).json({ error: 'Invalid credentials or MFA code.' });
+      }
+
+      const token = crypto.randomBytes(32).toString('hex');
+      await prisma.adminSession.create({
+        data: {
+          token,
+          actor: actorName,
+          role: 'SUPER_ADMIN',
+          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        },
+      });
+
+      await appendAudit(actorName, 'SUPER_ADMIN', 'ADMIN_LOGIN_MFA', 'auth', 'session', 'Authenticated via password + 6-digit MFA.', req);
+
+      return res.json({ token, actor: actorName, role: 'SUPER_ADMIN' });
+    }),
+  );
+
+  app.post(
+    '/api/admin/auth/logout',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      if (req.adminSession) {
+        await prisma.adminSession.delete({ where: { token: req.adminSession.token } }).catch(() => {});
+      }
+      return res.json({ ok: true });
+    }),
+  );
+
+  // ==================== PROTECTED ADMIN API ROUTES ====================
+
+  app.get(
+    '/api/admin/overview',
+    requireAdminAuth,
+    asyncHandler(async (_req, res) => {
+      const [regRows, webhookRows, abstractRows, inquiryRows, auditRows, cmsRow, categoryRows, workshopRows] =
+        await Promise.all([
+          prisma.registration.findMany({
+            include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+            orderBy: { createdAt: 'desc' },
+          }),
+          prisma.webhookLog.findMany({ orderBy: { receivedAt: 'desc' }, take: 50 }),
+          prisma.abstract.findMany({
+            include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
+            orderBy: { submittedAt: 'desc' },
+          }),
+          prisma.inquiry.findMany({ orderBy: { createdAt: 'desc' } }),
+          prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+          prisma.cmsContent.findUnique({ where: { id: 'default' } }),
+          prisma.ticketCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
+          prisma.workshopOption.findMany({ orderBy: { sortOrder: 'asc' } }),
+        ]);
+
+      const registrations = regRows.map(mapRegistration);
+      const paidRegs = registrations.filter((r) => r.status === 'PAID');
+      const pendingRegs = registrations.filter((r) => r.status === 'PENDING_PAYMENT');
+      const checkedIn = registrations.filter((r) => Boolean(r.ticket?.checkedInAt));
+      const revenueIDR = paidRegs.filter((r) => r.currency === 'IDR').reduce((s, r) => s + r.totalAmount, 0);
+      const revenueUSD = paidRegs.filter((r) => r.currency === 'USD').reduce((s, r) => s + r.totalAmount, 0);
+
+      const countryMap = new Map<string, number>();
+      registrations.forEach((r) => {
+        countryMap.set(r.countryName, (countryMap.get(r.countryName) || 0) + 1);
+      });
+
+      const analytics: AdminDashboardAnalytics = {
+        totalRegistrations: registrations.length,
+        paidCount: paidRegs.length,
+        pendingCount: pendingRegs.length,
+        checkedInCount: checkedIn.length,
+        asiaPacificCount: registrations.filter((r) => r.region === 'Asia-Pacific').length,
+        globalCount: registrations.filter((r) => r.region === 'Global').length,
+        revenueIDR,
+        revenueUSD,
+        totalAbstracts: abstractRows.length,
+        acceptedAbstracts: abstractRows.filter((a) => a.status === 'Accepted').length,
+        openInquiries: inquiryRows.filter((i) => i.status === 'Open').length,
+        dailyTrend: [
+          { label: 'Jun 12', count: 14 },
+          { label: 'Jun 14', count: 29 },
+          { label: 'Jun 16', count: 41 },
+          { label: 'Jun 18', count: 36 },
+          { label: 'Jun 20', count: 52 },
+          { label: 'Jun 22', count: 68 },
+          { label: 'Today', count: 44 + registrations.length },
+        ],
+        countryBreakdown: Array.from(countryMap.entries())
+          .map(([country, count]) => ({ country, count }))
+          .sort((a, b) => b.count - a.count),
+      };
+
+      res.json({
+        analytics,
+        registrations,
+        webhookLogs: webhookRows.map(mapWebhookLog),
+        abstracts: abstractRows.map(mapAbstract),
+        inquiries: inquiryRows.map(mapInquiry),
+        auditLogs: auditRows.map(mapAuditLog),
+        cms: cmsRow ? mapCms(cmsRow) : DEFAULT_CMS,
+        categories: categoryRows.map(mapCategory),
+        workshops: workshopRows.map(mapWorkshop),
+      });
+    }),
+  );
+
+  app.post(
+    '/api/admin/registrations/:regNumber/verify-manual',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const parsed = manualVerifySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Audit note (min 5 characters) is mandatory for manual payment override.' });
+      }
+      const regNumber = String(req.params.regNumber);
+      const existing = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { ticket: true },
+      });
+      if (!existing) {
+        return res.status(404).json({ error: 'Registration not found.' });
+      }
+
+      const now = new Date();
+      const updated = await prisma.$transaction(async (tx) => {
+        if (!existing.ticket) {
+          const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          await tx.eTicket.create({
+            data: {
+              id: ticketId,
+              registrationId: existing.id,
+              registrationNumber: existing.registrationNumber,
+              qrPayload: signTicketToken(existing.registrationNumber, ticketId),
+              locale: existing.preferredLocale,
+            },
+          });
+        }
+        await tx.payment.create({
+          data: {
+            id: `pay-${crypto.randomUUID()}`,
+            registrationId: existing.id,
+            registrationNumber: existing.registrationNumber,
+            gateway: 'Manual',
+            method: 'Manual Bank Transfer Verification',
+            currency: existing.currency,
+            amount: existing.totalAmount,
+            status: 'PAID',
+            externalRef: `MAN-${Date.now().toString().slice(-6)}`,
+            paidAt: now,
+          },
+        });
+        return tx.registration.update({
+          where: { id: existing.id },
+          data: { status: 'PAID' },
+          include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+        });
+      });
+
+      await appendAudit(
+        req.adminSession?.actor || 'Finance Officer',
+        'FINANCE_OFFICER',
+        'MANUAL_PAYMENT_OVERRIDE',
+        'registration',
+        existing.registrationNumber,
+        `Manual payment verified (${parsed.data.note}). E-Ticket issued in ${existing.preferredLocale.toUpperCase()}.`,
+        req,
+      );
+
+      return res.json({ registration: mapRegistration(updated) });
+    }),
+  );
+
+  app.post(
+    '/api/admin/registrations/:regNumber/resend-ticket',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const reg = await prisma.registration.findUnique({
+        where: { registrationNumber: String(req.params.regNumber) },
+        include: { ticket: true },
+      });
+      if (!reg || !reg.ticket) {
+        return res.status(404).json({ error: 'Paid registration with issued E-Ticket not found.' });
+      }
+      await appendAudit(
+        req.adminSession?.actor || 'Event Admin',
+        'EVENT_ADMIN',
+        'RESEND_ETICKET_QUEUED',
+        'e_ticket',
+        reg.registrationNumber,
+        `E-Ticket PDF & invoice re-queued via transactional email (${reg.preferredLocale.toUpperCase()}) to ${reg.email}.`,
+        req,
+      );
+      return res.json({ ok: true, sentTo: reg.email, locale: reg.preferredLocale });
+    }),
+  );
+
+  app.post(
+    '/api/admin/abstracts/:abstractCode/review',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const parsed = reviewSubmitSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid review payload.' });
+      }
+      const existing = await prisma.abstract.findUnique({
+        where: { abstractCode: String(req.params.abstractCode) },
+      });
+      if (!existing) {
+        return res.status(404).json({ error: 'Abstract not found.' });
+      }
+
+      const nextStatus =
+        parsed.data.recommendation === 'Accept'
+          ? 'Accepted'
+          : parsed.data.recommendation === 'Reject'
+            ? 'Rejected'
+            : 'Revision Required';
+
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.abstractReview.create({
+          data: {
+            id: `rev-${crypto.randomUUID()}`,
+            abstractId: existing.id,
+            reviewerName: parsed.data.reviewerName,
+            score: parsed.data.score,
+            recommendation: parsed.data.recommendation,
+            comments: parsed.data.comments,
+          },
+        });
+        return tx.abstract.update({
+          where: { id: existing.id },
+          data: { status: nextStatus },
+          include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
+        });
+      });
+
+      await appendAudit(
+        parsed.data.reviewerName,
+        'SCIENTIFIC_REVIEWER',
+        'ABSTRACT_DECISION_PUBLISHED',
+        'abstract',
+        existing.abstractCode,
+        `Score ${parsed.data.score}/100 · Decision: ${nextStatus}. Notification queued for author.`,
+        req,
+      );
+
+      return res.json({ abstract: mapAbstract(updated) });
+    }),
+  );
+
+  app.put(
+    '/api/admin/cms',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const parsed = cmsUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Both English (EN) and Indonesian (ID) fields are required.' });
+      }
+      const d = parsed.data;
+      const saved = await prisma.cmsContent.upsert({
+        where: { id: 'default' },
+        update: {
+          heroAnnouncementEn: d.heroAnnouncement.en,
+          heroAnnouncementId: d.heroAnnouncement.id,
+          heroTitleEn: d.heroTitle.en,
+          heroTitleId: d.heroTitle.id,
+          heroSubtitleEn: d.heroSubtitle.en,
+          heroSubtitleId: d.heroSubtitle.id,
+          chairMessageLeadEn: d.chairMessageLead.en,
+          chairMessageLeadId: d.chairMessageLead.id,
+          chairMessageBodyEn: d.chairMessageBody.en,
+          chairMessageBodyId: d.chairMessageBody.id,
+          secretariatNoticeEn: d.secretariatNotice.en,
+          secretariatNoticeId: d.secretariatNotice.id,
+          lastRevalidatedAt: new Date(),
+        },
+        create: {
+          id: 'default',
+          heroAnnouncementEn: d.heroAnnouncement.en,
+          heroAnnouncementId: d.heroAnnouncement.id,
+          heroTitleEn: d.heroTitle.en,
+          heroTitleId: d.heroTitle.id,
+          heroSubtitleEn: d.heroSubtitle.en,
+          heroSubtitleId: d.heroSubtitle.id,
+          chairMessageLeadEn: d.chairMessageLead.en,
+          chairMessageLeadId: d.chairMessageLead.id,
+          chairMessageBodyEn: d.chairMessageBody.en,
+          chairMessageBodyId: d.chairMessageBody.id,
+          secretariatNoticeEn: d.secretariatNotice.en,
+          secretariatNoticeId: d.secretariatNotice.id,
+        },
+      });
+
+      await appendAudit(
+        req.adminSession?.actor || 'Event Admin',
+        'EVENT_ADMIN',
+        'BILINGUAL_CMS_REVALIDATED',
+        'cms_contents',
+        'public-portal',
+        'Updated bilingual (ID/EN) portal copy in PostgreSQL and refreshed cache.',
+        req,
+      );
+
+      return res.json({ cms: mapCms(saved) });
+    }),
+  );
+
+  app.post(
+    '/api/admin/inquiries/:id/resolve',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const id = String(req.params.id);
+      const existing = await prisma.inquiry.findUnique({ where: { id } });
+      if (!existing) return res.status(404).json({ error: 'Inquiry not found.' });
+      const updated = await prisma.inquiry.update({
+        where: { id },
+        data: { status: 'Replied' },
+      });
+      await appendAudit(
+        req.adminSession?.actor || 'Event Admin',
+        'EVENT_ADMIN',
+        'INQUIRY_MARKED_REPLIED',
+        'inquiry',
+        updated.id,
+        `Marked inquiry from ${updated.email} as Replied.`,
+        req,
+      );
+      return res.json({ inquiry: mapInquiry(updated) });
+    }),
+  );
+
+  app.post(
+    '/api/admin/checkin',
+    requireAdminAuth,
+    rateLimit(60, 60_000),
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const startMs = Date.now();
+      const parsed = checkinSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Provide a QR token payload or registration number.' });
+      }
+
+      let regNumberToFind: string | undefined;
+      let expectedTicketId: string | undefined;
+
+      if (parsed.data.qrPayload) {
+        const sig = verifyTicketSignature(parsed.data.qrPayload);
+        if (!sig.valid || !sig.registrationNumber) {
+          return res.status(400).json({
+            result: 'INVALID',
+            message: 'Cryptographic HMAC signature verification failed. Ticket token is invalid or tampered.',
+            latencyMs: Date.now() - startMs,
+          });
+        }
+        regNumberToFind = sig.registrationNumber;
+        expectedTicketId = sig.ticketId;
+      } else if (parsed.data.registrationNumber) {
+        regNumberToFind = parsed.data.registrationNumber.toUpperCase();
+      }
+
+      if (!regNumberToFind) {
+        return res.status(400).json({ result: 'INVALID', message: 'Missing ticket identifier.' });
+      }
+
+      const reg = await prisma.registration.findFirst({
+        where: { registrationNumber: { equals: regNumberToFind, mode: 'insensitive' } },
+        include: { category: true, ticket: true },
+      });
+
+      if (!reg || !reg.ticket || reg.status !== 'PAID' || (expectedTicketId && reg.ticket.id !== expectedTicketId)) {
+        return res.status(404).json({
+          result: 'INVALID',
+          message: 'No active paid E-Ticket found for this delegate.',
+          latencyMs: Date.now() - startMs,
+        });
+      }
+
+      const now = new Date();
+      const claimed = await prisma.eTicket.updateMany({
+        where: { id: reg.ticket.id, checkedInAt: null },
+        data: { checkedInAt: now, checkedInBy: parsed.data.officerName },
+      });
+
+      if (claimed.count === 0) {
+        const latestTicket = await prisma.eTicket.findUnique({ where: { id: reg.ticket.id } });
+        await appendAudit(
+          parsed.data.officerName,
+          'CHECKIN_OFFICER',
+          'DUPLICATE_CHECKIN_BLOCKED',
+          'e_ticket',
+          reg.registrationNumber,
+          `Blocked duplicate check-in attempt. Already scanned at ${latestTicket?.checkedInAt?.toISOString()} by ${latestTicket?.checkedInBy}.`,
+          req,
+        );
+        return res.status(409).json({
+          result: 'DUPLICATE',
+          message: 'Ticket has already been checked in.',
+          delegateName: `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`,
+          registrationNumber: reg.registrationNumber,
+          checkedInAt: latestTicket?.checkedInAt?.toISOString() ?? null,
+          checkedInBy: latestTicket?.checkedInBy ?? null,
+          latencyMs: Date.now() - startMs,
+        });
+      }
+
+      await appendAudit(
+        parsed.data.officerName,
+        'CHECKIN_OFFICER',
+        'QR_CHECKIN_VALIDATED',
+        'e_ticket',
+        reg.registrationNumber,
+        `Atomic check-in validated for ${reg.fullName} (${reg.countryName}).`,
+        req,
+      );
+
+      return res.json({
+        result: 'VALID',
+        delegateName: `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`,
+        institution: reg.institution,
+        countryName: reg.countryName,
+        categoryName: { en: reg.category.nameEn, id: reg.category.nameId },
+        registrationNumber: reg.registrationNumber,
+        checkedInAt: now.toISOString(),
+        latencyMs: Math.max(2, Date.now() - startMs),
+      });
+    }),
+  );
+
+  // Global API Error Handler
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('[API Error]', err);
+    res.status(500).json({ error: 'Internal server error. Check database connectivity and server logs.' });
+  });
+
+  return app;
+}

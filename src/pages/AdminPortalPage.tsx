@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
@@ -322,7 +322,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
   if (authStatusLoading) {
     return (
-      <div className="max-w-lg mx-auto px-5 py-24 text-center text-sm text-[#64748B]">
+      <div className="max-w-lg mx-auto px-5 py-24 text-center text-sm text-[#332E4D]">
         {isId ? 'Memverifikasi status akses administrator...' : 'Checking administrator authentication status...'}
       </div>
     );
@@ -331,14 +331,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   if (!token) {
     return (
       <div className="max-w-xl mx-auto px-5 py-16 lg:py-24">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-7 sm:p-10 space-y-6">
+        <div className="rounded-xl border border-[#E4E1F2] bg-white p-7 sm:p-10 space-y-6">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#A87920]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1B1550]">
                 <Shield className="w-4 h-4" />
                 <span>{isId ? 'Portal Admin & Administrator APPC 2026' : 'APPC 2026 Admin & Administrator Portal'}</span>
               </div>
-              <h1 className="font-display text-3xl font-bold text-[#0B1A2E]">
+              <h1 className="font-display text-3xl font-bold text-[#1B1550]">
                 {requiresInitialClaim
                   ? isId
                     ? 'Aktivasi Awal Akun Super Administrator'
@@ -348,11 +348,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                     : 'Administrator Sign-In (MFA Required)'}
               </h1>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+            <div className="flex items-center gap-1.5 text-xs text-[#332E4D]">
               <button
                 type="button"
                 onClick={() => onLocaleChange('en')}
-                className={`cursor-pointer ${locale === 'en' ? 'font-semibold text-[#0B1A2E] underline' : ''}`}
+                className={`cursor-pointer ${locale === 'en' ? 'font-semibold text-[#1B1550] underline' : ''}`}
               >
                 EN
               </button>
@@ -360,14 +360,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
               <button
                 type="button"
                 onClick={() => onLocaleChange('id')}
-                className={`cursor-pointer ${locale === 'id' ? 'font-semibold text-[#0B1A2E] underline' : ''}`}
+                className={`cursor-pointer ${locale === 'id' ? 'font-semibold text-[#1B1550] underline' : ''}`}
               >
                 ID
               </button>
             </div>
           </div>
 
-          <p className="text-sm text-[#475569] leading-relaxed">
+          <p className="text-sm text-[#332E4D] leading-relaxed">
             {requiresInitialClaim
               ? isId
                 ? 'Belum ada kata sandi administrator yang ditetapkan di lingkungan server. Tetapkan kata sandi pertama Anda (di-hash scrypt di server) untuk mengklaim panel Admin dan mengaktifkan kode MFA 6 digit.'
@@ -380,18 +380,18 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           {requiresInitialClaim ? (
             <form onSubmit={handleClaimAdmin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">
+                <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                   {isId ? 'Nama Staf Administrator' : 'Administrator Display Name'}
                 </label>
                 <input
                   required
                   value={claimName}
                   onChange={(e) => setClaimName(e.target.value)}
-                  className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">
+                <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                   {isId ? 'Buat Kata Sandi Administrator (min. 8 karakter)' : 'Create Administrator Password (min 8 characters)'}
                 </label>
                 <input
@@ -401,14 +401,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                 />
               </div>
               {authError && <p className="text-xs text-red-700">{authError}</p>}
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full rounded-md bg-[#0B1A2E] py-3 text-sm font-semibold text-white hover:bg-[#132845] disabled:opacity-60 cursor-pointer"
+                className="w-full rounded-md bg-[#302072] py-3 text-sm font-semibold text-white hover:bg-[#1B1550] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy
                   ? isId
@@ -422,7 +422,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">
+                <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                   {isId ? 'Kata Sandi Administrator' : 'Administrator Password'}
                 </label>
                 <input
@@ -430,11 +430,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">
+                <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                   {isId ? 'Kode MFA / TOTP (6 digit)' : 'MFA / TOTP Code (6 digits)'}
                 </label>
                 <input
@@ -444,14 +444,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="123456"
-                  className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm font-mono tracking-widest"
+                  className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-mono tracking-widest"
                 />
               </div>
               {authError && <p className="text-xs text-red-700">{authError}</p>}
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full rounded-md bg-[#0B1A2E] py-3 text-sm font-semibold text-white hover:bg-[#132845] disabled:opacity-60 cursor-pointer"
+                className="w-full rounded-md bg-[#302072] py-3 text-sm font-semibold text-white hover:bg-[#1B1550] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy ? '...' : isId ? 'Masuk dengan MFA' : 'Sign In with MFA'}
               </button>
@@ -485,9 +485,9 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 lg:py-14 space-y-8">
-      <div className="rounded-xl bg-[#0B1A2E] text-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="rounded-xl bg-[#302072] text-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#E6BC63]">
+          <p className="text-xs font-semibold text-[#FDE449]">
             {isId ? 'Panel Admin & Administrator · Sesi Terverifikasi MFA' : 'Admin & Administrator Portal · MFA Verified Session'}
           </p>
           <h1 className="font-display text-3xl font-bold text-white">{actorName}</h1>
@@ -504,7 +504,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                 setActiveTab('analytics');
               }
             }}
-            className="rounded-md border border-white/15 bg-[#132845] px-3 py-2 text-xs font-medium text-white"
+            className="rounded-md border border-white/15 bg-[#1B1550] px-3 py-2 text-xs font-medium text-white"
           >
             <option value="SUPER_ADMIN">Role: Super Administrator</option>
             <option value="EVENT_ADMIN">Role: Event Admin</option>
@@ -516,7 +516,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           <button
             type="button"
             onClick={() => loadOverview(token)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#132845] px-3 py-2 text-xs font-medium text-slate-200 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#1B1550] px-3 py-2 text-xs font-medium text-slate-200 hover:text-white cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
             <span>{isId ? 'Muat Ulang' : 'Refresh'}</span>
@@ -534,9 +534,9 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
       </div>
 
       {enrolledMfaBanner && (
-        <div className="rounded-lg border border-[#C6932E]/40 bg-[#FAF3E3] p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2.5 text-[#0B1A2E]">
-            <KeyRound className="w-4 h-4 text-[#A87920]" />
+        <div className="rounded-lg border border-[#FDE449]/40 bg-[#FAF3E3] p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="flex items-center gap-2.5 text-[#1B1550]">
+            <KeyRound className="w-4 h-4 text-[#1B1550]" />
             <span>
               {isId
                 ? 'Catat kode MFA 6 digit Anda untuk login berikutnya:'
@@ -547,7 +547,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           <button
             type="button"
             onClick={() => setEnrolledMfaBanner(null)}
-            className="text-xs underline text-[#475569] cursor-pointer"
+            className="text-xs underline text-[#332E4D] cursor-pointer"
           >
             {isId ? 'Tutup' : 'Dismiss'}
           </button>
@@ -555,12 +555,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
       )}
 
       {actionToast && (
-        <div className="rounded-lg border border-[#0B1A2E]/20 bg-white px-4 py-3 text-sm text-[#0B1A2E]">
+        <div className="rounded-lg border border-[#302072]/20 bg-white px-4 py-3 text-sm text-[#1B1550]">
           {actionToast}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-[#E2E8F0]/60 border border-[#E2E8F0]">
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-[#E4E1F2]/60 border border-[#E4E1F2]">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -570,7 +570,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                active ? 'bg-[#0B1A2E] text-white' : 'text-[#475569] hover:text-[#0B1A2E]'
+                active ? 'bg-[#302072] text-white' : 'text-[#332E4D] hover:text-[#1B1550]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -585,43 +585,43 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           {activeTab === 'analytics' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-1">
-                  <div className="text-xs text-[#64748B]">{isId ? 'Total Registrasi' : 'Total Registrations'}</div>
-                  <div className="font-mono text-3xl font-semibold text-[#0B1A2E] tabular-nums">
+                <div className="rounded-xl border border-[#E4E1F2] bg-white p-5 space-y-1">
+                  <div className="text-xs text-[#332E4D]">{isId ? 'Total Registrasi' : 'Total Registrations'}</div>
+                  <div className="font-mono text-3xl font-semibold text-[#1B1550] tabular-nums">
                     {overview.analytics.totalRegistrations}
                   </div>
-                  <div className="text-xs text-[#475569] font-mono tabular-nums">
+                  <div className="text-xs text-[#332E4D] font-mono tabular-nums">
                     PAID {overview.analytics.paidCount} · PENDING {overview.analytics.pendingCount}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-1">
-                  <div className="text-xs text-[#64748B]">{isId ? 'Pemasukan IDR' : 'Revenue (IDR)'}</div>
-                  <div className="font-mono text-2xl font-semibold text-[#0B1A2E] tabular-nums">
+                <div className="rounded-xl border border-[#E4E1F2] bg-white p-5 space-y-1">
+                  <div className="text-xs text-[#332E4D]">{isId ? 'Pemasukan IDR' : 'Revenue (IDR)'}</div>
+                  <div className="font-mono text-2xl font-semibold text-[#1B1550] tabular-nums">
                     {formatMoney(overview.analytics.revenueIDR, 'IDR', locale)}
                   </div>
-                  <div className="text-xs text-[#475569]">Xendit / Midtrans / Manual</div>
+                  <div className="text-xs text-[#332E4D]">Xendit / Midtrans / Manual</div>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-1">
-                  <div className="text-xs text-[#64748B]">{isId ? 'Pemasukan USD' : 'Revenue (USD)'}</div>
-                  <div className="font-mono text-2xl font-semibold text-[#0B1A2E] tabular-nums">
+                <div className="rounded-xl border border-[#E4E1F2] bg-white p-5 space-y-1">
+                  <div className="text-xs text-[#332E4D]">{isId ? 'Pemasukan USD' : 'Revenue (USD)'}</div>
+                  <div className="font-mono text-2xl font-semibold text-[#1B1550] tabular-nums">
                     {formatMoney(overview.analytics.revenueUSD, 'USD', locale)}
                   </div>
-                  <div className="text-xs text-[#475569]">Stripe International</div>
+                  <div className="text-xs text-[#332E4D]">Stripe International</div>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-1">
-                  <div className="text-xs text-[#64748B]">{isId ? 'Kehadiran Check-in' : 'Onsite Check-ins'}</div>
-                  <div className="font-mono text-3xl font-semibold text-[#A87920] tabular-nums">
+                <div className="rounded-xl border border-[#E4E1F2] bg-white p-5 space-y-1">
+                  <div className="text-xs text-[#332E4D]">{isId ? 'Kehadiran Check-in' : 'Onsite Check-ins'}</div>
+                  <div className="font-mono text-3xl font-semibold text-[#1B1550] tabular-nums">
                     {overview.analytics.checkedInCount} / {overview.analytics.paidCount}
                   </div>
-                  <div className="text-xs text-[#475569]">
+                  <div className="text-xs text-[#332E4D]">
                     {overview.analytics.totalAbstracts} abstracts · {overview.analytics.openInquiries} open inquiries
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5">
-                  <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                <div className="lg:col-span-7 rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-5">
+                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Tren Pendaftaran Harian' : 'Daily Registration Momentum'}
                   </h2>
                   <div className="grid grid-cols-7 gap-3 items-end h-44 pt-4">
@@ -629,19 +629,19 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       const pct = Math.min(100, Math.round((pt.count / 75) * 100));
                       return (
                         <div key={pt.label} className="flex flex-col items-center gap-2 h-full justify-end">
-                          <span className="font-mono text-[11px] text-[#475569] tabular-nums">{pt.count}</span>
-                          <div className="w-full max-w-[36px] bg-[#E2E8F0] rounded-t-sm h-32 flex items-end overflow-hidden">
-                            <div className="w-full bg-[#0B1A2E] rounded-t-sm" style={{ height: `${pct}%` }} />
+                          <span className="font-mono text-[11px] text-[#332E4D] tabular-nums">{pt.count}</span>
+                          <div className="w-full max-w-[36px] bg-[#E4E1F2] rounded-t-sm h-32 flex items-end overflow-hidden">
+                            <div className="w-full bg-[#302072] rounded-t-sm" style={{ height: `${pct}%` }} />
                           </div>
-                          <span className="text-[11px] text-[#64748B]">{pt.label}</span>
+                          <span className="text-[11px] text-[#332E4D]">{pt.label}</span>
                         </div>
                       );
                     })}
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5">
-                  <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                <div className="lg:col-span-5 rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-5">
+                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Kuota Kategori & Wilayah' : 'Category Quotas & Regions'}
                   </h2>
                   <div className="space-y-3">
@@ -650,19 +650,19 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       return (
                         <div key={cat.id} className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span className="text-[#0B1A2E] font-medium">{cat.name[locale]}</span>
-                            <span className="font-mono text-[#64748B] tabular-nums">
+                            <span className="text-[#1B1550] font-medium">{cat.name[locale]}</span>
+                            <span className="font-mono text-[#332E4D] tabular-nums">
                               {cat.registeredCount}/{cat.quota} ({pct}%)
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
-                            <div className="h-full bg-[#C6932E]" style={{ width: `${pct}%` }} />
+                          <div className="h-2 rounded-full bg-[#E4E1F2] overflow-hidden">
+                            <div className="h-full bg-[#FDE449]" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
                     })}
                   </div>
-                  <div className="border-t border-[#E2E8F0] pt-4 text-xs text-[#475569] flex justify-between">
+                  <div className="border-t border-[#E4E1F2] pt-4 text-xs text-[#332E4D] flex justify-between">
                     <span>Asia-Pacific: {overview.analytics.asiaPacificCount}</span>
                     <span>Global: {overview.analytics.globalCount}</span>
                   </div>
@@ -673,13 +673,13 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
           {activeTab === 'rbac' && (
             <div className="space-y-8">
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4 overflow-x-auto">
-                <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4 overflow-x-auto">
+                <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                   {isId ? 'Matriks Izin Akses (RBAC) & Kebijakan MFA' : 'Role-Based Access Control (RBAC) & MFA Matrix'}
                 </h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                    <tr className="border-b border-[#E4E1F2] text-[#332E4D]">
                       <th className="py-3 pr-4 font-semibold">Module</th>
                       <th className="py-3 px-3 font-semibold">Super Admin</th>
                       <th className="py-3 px-3 font-semibold">Event Admin</th>
@@ -688,28 +688,28 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       <th className="py-3 px-3 font-semibold">Check-in</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E4E1F2]">
                     {RBAC_MATRIX.map((row) => (
                       <tr key={row.module}>
-                        <td className="py-3 pr-4 font-semibold text-[#0B1A2E]">{row.module}</td>
-                        <td className="py-3 px-3 text-[#A87920] font-semibold">{row.super}</td>
-                        <td className="py-3 px-3 text-[#475569]">{row.event}</td>
-                        <td className="py-3 px-3 text-[#475569]">{row.finance}</td>
-                        <td className="py-3 px-3 text-[#475569]">{row.reviewer}</td>
-                        <td className="py-3 px-3 text-[#475569]">{row.checkin}</td>
+                        <td className="py-3 pr-4 font-semibold text-[#1B1550]">{row.module}</td>
+                        <td className="py-3 px-3 text-[#1B1550] font-semibold">{row.super}</td>
+                        <td className="py-3 px-3 text-[#332E4D]">{row.event}</td>
+                        <td className="py-3 px-3 text-[#332E4D]">{row.finance}</td>
+                        <td className="py-3 px-3 text-[#332E4D]">{row.reviewer}</td>
+                        <td className="py-3 px-3 text-[#332E4D]">{row.checkin}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4 overflow-x-auto">
-                <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4 overflow-x-auto">
+                <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                   {isId ? 'Audit Trail Logs (Append-Only)' : 'Append-Only Audit Trail Logs'}
                 </h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                    <tr className="border-b border-[#E4E1F2] text-[#332E4D]">
                       <th className="py-2.5 pr-4">Timestamp</th>
                       <th className="py-2.5 px-3">Actor &amp; Role</th>
                       <th className="py-2.5 px-3">Action</th>
@@ -718,20 +718,20 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       <th className="py-2.5 pl-3">IP</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E4E1F2]">
                     {overview.auditLogs.map((log) => (
                       <tr key={log.id}>
-                        <td className="py-3 pr-4 font-mono whitespace-nowrap text-[#64748B] tabular-nums">
+                        <td className="py-3 pr-4 font-mono whitespace-nowrap text-[#332E4D] tabular-nums">
                           {formatDateTime(log.createdAt, locale)}
                         </td>
                         <td className="py-3 px-3">
-                          <div className="font-semibold text-[#0B1A2E]">{log.actor}</div>
-                          <div className="text-[11px] text-[#64748B]">{log.role}</div>
+                          <div className="font-semibold text-[#1B1550]">{log.actor}</div>
+                          <div className="text-[11px] text-[#332E4D]">{log.role}</div>
                         </td>
-                        <td className="py-3 px-3 font-mono text-[#0B1A2E]">{log.action}</td>
-                        <td className="py-3 px-3 font-mono text-[#475569]">{log.entityId}</td>
-                        <td className="py-3 px-3 text-[#475569] max-w-md">{log.summary}</td>
-                        <td className="py-3 pl-3 font-mono text-[#64748B]">{log.ipAddress}</td>
+                        <td className="py-3 px-3 font-mono text-[#1B1550]">{log.action}</td>
+                        <td className="py-3 px-3 font-mono text-[#332E4D]">{log.entityId}</td>
+                        <td className="py-3 px-3 text-[#332E4D] max-w-md">{log.summary}</td>
+                        <td className="py-3 pl-3 font-mono text-[#332E4D]">{log.ipAddress}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -744,23 +744,23 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <form
                 onSubmit={handleSaveCms}
-                className="lg:col-span-7 rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5"
+                className="lg:col-span-7 rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E1F2] pb-4">
                   <div>
-                    <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                    <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                       {isId ? 'Editor Konten Dwibahasa (ID / EN)' : 'Bilingual Content Editor (ID / EN)'}
                     </h2>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#332E4D]">
                       Last revalidated: {formatDateTime(cmsDraft.lastRevalidatedAt, locale)}
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F9FC] border border-[#E2E8F0]">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F7F7FD] border border-[#E4E1F2]">
                     <button
                       type="button"
                       onClick={() => setCmsLangTab('en')}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                        cmsLangTab === 'en' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                        cmsLangTab === 'en' ? 'bg-[#302072] text-white' : 'text-[#332E4D]'
                       }`}
                     >
                       English [EN]
@@ -769,7 +769,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       type="button"
                       onClick={() => setCmsLangTab('id')}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                        cmsLangTab === 'id' ? 'bg-[#0B1A2E] text-white' : 'text-[#475569]'
+                        cmsLangTab === 'id' ? 'bg-[#302072] text-white' : 'text-[#332E4D]'
                       }`}
                     >
                       Bahasa Indonesia [ID]
@@ -779,7 +779,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                       Hero Announcement ({cmsLangTab.toUpperCase()})
                     </label>
                     <input
@@ -790,11 +790,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                           heroAnnouncement: { ...cmsDraft.heroAnnouncement, [cmsLangTab]: e.target.value },
                         })
                       }
-                      className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                      className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                       Hero Headline ({cmsLangTab.toUpperCase()})
                     </label>
                     <input
@@ -805,11 +805,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                           heroTitle: { ...cmsDraft.heroTitle, [cmsLangTab]: e.target.value },
                         })
                       }
-                      className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                      className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                       Hero Subtitle ({cmsLangTab.toUpperCase()})
                     </label>
                     <textarea
@@ -821,11 +821,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                           heroSubtitle: { ...cmsDraft.heroSubtitle, [cmsLangTab]: e.target.value },
                         })
                       }
-                      className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                      className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                       Chair&apos;s Welcome Quote ({cmsLangTab.toUpperCase()})
                     </label>
                     <textarea
@@ -837,42 +837,42 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                           chairMessageLead: { ...cmsDraft.chairMessageLead, [cmsLangTab]: e.target.value },
                         })
                       }
-                      className="w-full rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
+                      className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="rounded-md bg-[#0B1A2E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#132845] cursor-pointer"
+                  className="rounded-md bg-[#302072] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1B1550] cursor-pointer"
                 >
                   {isId ? 'Simpan & Revalidasi /id dan /en' : 'Save & Revalidate /id & /en Routes'}
                 </button>
               </form>
 
-              <div className="lg:col-span-5 rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-                <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+              <div className="lg:col-span-5 rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4">
+                <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                   {isId ? 'Kotak Masuk Sekretariat & Sponsor' : 'Secretariat & Sponsor Inbox'}
                 </h2>
-                <div className="divide-y divide-[#E2E8F0]">
+                <div className="divide-y divide-[#E4E1F2]">
                   {overview.inquiries.map((inq) => (
                     <div key={inq.id} className="py-4 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono text-[#A87920] uppercase">
+                        <span className="font-mono text-[#1B1550] uppercase">
                           {inq.type} · {inq.locale}
                         </span>
-                        <span className="text-[#64748B]">{inq.status}</span>
+                        <span className="text-[#332E4D]">{inq.status}</span>
                       </div>
-                      <div className="text-sm font-semibold text-[#0B1A2E]">{inq.subject}</div>
-                      <div className="text-xs text-[#64748B]">
+                      <div className="text-sm font-semibold text-[#1B1550]">{inq.subject}</div>
+                      <div className="text-xs text-[#332E4D]">
                         {inq.name} ({inq.email}) · {inq.organization}
                       </div>
-                      <p className="text-xs text-[#475569] leading-relaxed">{inq.message}</p>
+                      <p className="text-xs text-[#332E4D] leading-relaxed">{inq.message}</p>
                       {inq.status === 'Open' && (
                         <button
                           type="button"
                           onClick={() => handleResolveInquiry(inq.id)}
-                          className="text-xs font-semibold text-[#0B1A2E] hover:text-[#A87920] pt-1 cursor-pointer"
+                          className="text-xs font-semibold text-[#1B1550] hover:text-[#1B1550] pt-1 cursor-pointer"
                         >
                           {isId ? 'Tandai Sudah Dibalas' : 'Mark as Replied'}
                         </button>
@@ -886,22 +886,22 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
           {activeTab === 'finance' && (
             <div className="space-y-8">
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4 overflow-x-auto">
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4 overflow-x-auto">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Kontrol Registrasi & Verifikasi Pembayaran' : 'Registrations & Payment Reconciliation'}
                   </h2>
                   <input
                     value={regSearch}
                     onChange={(e) => setRegSearch(e.target.value)}
                     placeholder={isId ? 'Cari kode / nama / email...' : 'Search reg code, name, or email...'}
-                    className="rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2 text-xs w-full sm:w-64"
+                    className="rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2 text-xs w-full sm:w-64"
                   />
                 </div>
 
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                    <tr className="border-b border-[#E4E1F2] text-[#332E4D]">
                       <th className="py-2.5 pr-3">Reg No.</th>
                       <th className="py-2.5 px-3">Delegate</th>
                       <th className="py-2.5 px-3">Category</th>
@@ -910,26 +910,26 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       <th className="py-2.5 pl-3">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E4E1F2]">
                     {filteredRegs.map((reg) => (
                       <tr key={reg.id}>
-                        <td className="py-3 pr-3 font-mono font-semibold text-[#0B1A2E] whitespace-nowrap">
+                        <td className="py-3 pr-3 font-mono font-semibold text-[#1B1550] whitespace-nowrap">
                           {reg.registrationNumber}
                         </td>
                         <td className="py-3 px-3">
-                          <div className="font-semibold text-[#0B1A2E]">
+                          <div className="font-semibold text-[#1B1550]">
                             {reg.titlePrefix} {reg.fullName}
                           </div>
-                          <div className="text-[11px] text-[#64748B]">
+                          <div className="text-[11px] text-[#332E4D]">
                             {reg.email} · {reg.countryName} ({reg.preferredLocale.toUpperCase()})
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-[#475569]">{reg.categoryName[locale]}</td>
-                        <td className="py-3 px-3 font-mono tabular-nums text-[#0B1A2E] whitespace-nowrap">
+                        <td className="py-3 px-3 text-[#332E4D]">{reg.categoryName[locale]}</td>
+                        <td className="py-3 px-3 font-mono tabular-nums text-[#1B1550] whitespace-nowrap">
                           {formatMoney(reg.totalAmount, reg.currency, locale)}
                         </td>
                         <td className="py-3 px-3 font-mono font-semibold">
-                          <span className={reg.status === 'PAID' ? 'text-emerald-700' : 'text-[#A87920]'}>
+                          <span className={reg.status === 'PAID' ? 'text-emerald-700' : 'text-[#1B1550]'}>
                             {reg.status}
                           </span>
                         </td>
@@ -938,7 +938,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                             <button
                               type="button"
                               onClick={() => handleResendTicket(reg.registrationNumber)}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1A2E] hover:text-[#A87920] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B1550] hover:text-[#1B1550] cursor-pointer"
                             >
                               <Send className="w-3.5 h-3.5" />
                               <span>{isId ? 'Kirim Ulang E-Ticket' : 'Resend E-Ticket'}</span>
@@ -949,12 +949,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                                 value={verifyNote}
                                 onChange={(e) => setVerifyNote(e.target.value)}
                                 placeholder="Bank slip ref / audit note..."
-                                className="rounded border border-[#E2E8F0] px-2 py-1 text-xs w-44"
+                                className="rounded border border-[#E4E1F2] px-2 py-1 text-xs w-44"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleManualVerify(reg.registrationNumber)}
-                                className="rounded bg-[#0B1A2E] px-2.5 py-1 text-xs text-white cursor-pointer"
+                                className="rounded bg-[#302072] px-2.5 py-1 text-xs text-white cursor-pointer"
                               >
                                 Confirm
                               </button>
@@ -963,7 +963,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                             <button
                               type="button"
                               onClick={() => setVerifyTarget(reg.registrationNumber)}
-                              className="text-xs font-semibold text-[#A87920] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-[#1B1550] hover:underline cursor-pointer"
                             >
                               {isId ? 'Verifikasi Manual' : 'Manual Verify'}
                             </button>
@@ -975,13 +975,13 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                 </table>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4 overflow-x-auto">
-                <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4 overflow-x-auto">
+                <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                   {isId ? 'Log Webhook Payment Gateway (HMAC & Idempotency)' : 'Payment Gateway Webhook Logs (HMAC & Idempotency)'}
                 </h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                    <tr className="border-b border-[#E4E1F2] text-[#332E4D]">
                       <th className="py-2.5 pr-3">Received</th>
                       <th className="py-2.5 px-3">Gateway</th>
                       <th className="py-2.5 px-3">Idempotency Key</th>
@@ -990,16 +990,16 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       <th className="py-2.5 pl-3">HMAC</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E4E1F2]">
                     {overview.webhookLogs.map((wh) => (
                       <tr key={wh.id}>
-                        <td className="py-2.5 pr-3 font-mono text-[#64748B] whitespace-nowrap">
+                        <td className="py-2.5 pr-3 font-mono text-[#332E4D] whitespace-nowrap">
                           {formatDateTime(wh.receivedAt, locale)}
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-[#0B1A2E]">{wh.gateway}</td>
-                        <td className="py-2.5 px-3 font-mono text-[#475569]">{wh.idempotencyKey}</td>
-                        <td className="py-2.5 px-3 font-mono text-[#0B1A2E]">{wh.registrationNumber}</td>
-                        <td className="py-2.5 px-3 font-mono text-[#475569]">{wh.eventType}</td>
+                        <td className="py-2.5 px-3 font-semibold text-[#1B1550]">{wh.gateway}</td>
+                        <td className="py-2.5 px-3 font-mono text-[#332E4D]">{wh.idempotencyKey}</td>
+                        <td className="py-2.5 px-3 font-mono text-[#1B1550]">{wh.registrationNumber}</td>
+                        <td className="py-2.5 px-3 font-mono text-[#332E4D]">{wh.eventType}</td>
                         <td className="py-2.5 pl-3 font-mono text-emerald-700">
                           {wh.signatureValid ? 'VALID · ' + wh.status : 'REJECTED'}
                         </td>
@@ -1013,12 +1013,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
           {activeTab === 'abstracts' && (
             <div className="space-y-5">
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Komite Ilmiah & Portal Reviewer Abstrak' : 'Scientific Committee & Abstract Reviewer Portal'}
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#332E4D]">
                     {isId
                       ? 'Aktifkan mode Double-Blind untuk menyembunyikan identitas penulis dan institusi selama penilaian.'
                       : 'Enable Double-Blind mode to redact author identity and institution during scoring.'}
@@ -1028,7 +1028,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   type="button"
                   onClick={() => setDoubleBlind((v) => !v)}
                   className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                    doubleBlind ? 'bg-[#0B1A2E] text-white border-[#0B1A2E]' : 'bg-white text-[#475569] border-[#E2E8F0]'
+                    doubleBlind ? 'bg-[#302072] text-white border-[#302072]' : 'bg-white text-[#332E4D] border-[#E4E1F2]'
                   }`}
                 >
                   <EyeOff className="w-3.5 h-3.5" />
@@ -1038,14 +1038,14 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
               <div className="space-y-4">
                 {overview.abstracts.map((abs) => (
-                  <div key={abs.id} className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+                  <div key={abs.id} className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="space-y-1 max-w-3xl">
-                        <div className="text-xs font-mono text-[#64748B]">
+                        <div className="text-xs font-mono text-[#332E4D]">
                           {abs.abstractCode} · {abs.presentationType} · {abs.topicTrack} · {abs.fileName} ({abs.scanStatus})
                         </div>
-                        <h3 className="font-display text-xl font-bold text-[#0B1A2E]">{abs.title}</h3>
-                        <p className="text-xs text-[#475569]">
+                        <h3 className="font-display text-xl font-bold text-[#1B1550]">{abs.title}</h3>
+                        <p className="text-xs text-[#332E4D]">
                           {doubleBlind
                             ? isId
                               ? 'Identitas Penulis & Institusi Disamarkan (Mode Double-Blind)'
@@ -1053,31 +1053,31 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                             : `${abs.authorName} · ${abs.institution}, ${abs.country}`}
                         </p>
                       </div>
-                      <span className="font-mono text-xs font-bold text-[#A87920]">{abs.status}</span>
+                      <span className="font-mono text-xs font-bold text-[#1B1550]">{abs.status}</span>
                     </div>
 
-                    <p className="text-sm text-[#475569] leading-relaxed">{abs.summary}</p>
+                    <p className="text-sm text-[#332E4D] leading-relaxed">{abs.summary}</p>
 
                     {reviewTarget === abs.abstractCode ? (
-                      <div className="rounded-lg bg-[#F7F9FC] border border-[#E2E8F0] p-4 space-y-3">
+                      <div className="rounded-lg bg-[#F7F7FD] border border-[#E4E1F2] p-4 space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs text-[#475569] mb-1">Score (1–100)</label>
+                            <label className="block text-xs text-[#332E4D] mb-1">Score (1–100)</label>
                             <input
                               type="number"
                               min={1}
                               max={100}
                               value={reviewScore}
                               onChange={(e) => setReviewScore(Number(e.target.value))}
-                              className="w-full rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-mono"
+                              className="w-full rounded-md border border-[#E4E1F2] bg-white px-3 py-2 text-sm font-mono"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-[#475569] mb-1">Recommendation</label>
+                            <label className="block text-xs text-[#332E4D] mb-1">Recommendation</label>
                             <select
                               value={reviewRec}
                               onChange={(e) => setReviewRec(e.target.value as 'Accept' | 'Revision Required' | 'Reject')}
-                              className="w-full rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                              className="w-full rounded-md border border-[#E4E1F2] bg-white px-3 py-2 text-sm"
                             >
                               <option value="Accept">Accept</option>
                               <option value="Revision Required">Revision Required</option>
@@ -1090,20 +1090,20 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                           value={reviewComments}
                           onChange={(e) => setReviewComments(e.target.value)}
                           placeholder="Structured peer-review feedback for the author..."
-                          className="w-full rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#E4E1F2] bg-white px-3 py-2 text-sm"
                         />
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => handleSubmitReview(abs.abstractCode)}
-                            className="rounded-md bg-[#0B1A2E] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                            className="rounded-md bg-[#302072] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                           >
                             {isId ? 'Publikasikan Keputusan' : 'Publish Review Decision'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setReviewTarget(null)}
-                            className="text-xs text-[#64748B] cursor-pointer"
+                            className="text-xs text-[#332E4D] cursor-pointer"
                           >
                             {isId ? 'Batal' : 'Cancel'}
                           </button>
@@ -1113,7 +1113,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       <button
                         type="button"
                         onClick={() => setReviewTarget(abs.abstractCode)}
-                        className="text-xs font-semibold text-[#0B1A2E] hover:text-[#A87920] cursor-pointer"
+                        className="text-xs font-semibold text-[#1B1550] hover:text-[#1B1550] cursor-pointer"
                       >
                         {isId ? 'Beri Skor & Keputusan Review →' : 'Score & Publish Decision →'}
                       </button>
@@ -1126,12 +1126,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
           {activeTab === 'checkin' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 space-y-6">
+              <div className="lg:col-span-7 rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 space-y-6">
                 <div className="space-y-1">
-                  <h2 className="font-display text-2xl font-bold text-[#0B1A2E]">
+                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Pemindai QR Kriptografis & Check-in Atomik' : 'Cryptographic QR Scanner & Atomic Check-in Desk'}
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#332E4D]">
                     {isId
                       ? 'Memverifikasi tanda tangan HMAC-SHA256 & mencegah pemindaian ganda secara atomik (<100ms).'
                       : 'Verifies HMAC-SHA256 token integrity and blocks duplicate gate scans atomically (<100ms).'}
@@ -1145,7 +1145,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   }}
                   className="space-y-3"
                 >
-                  <label className="block text-xs font-medium text-[#475569]">
+                  <label className="block text-xs font-medium text-[#332E4D]">
                     {isId ? 'Tempel / Pindai Payload QR E-Ticket' : 'Scan / Paste E-Ticket QR Payload'}
                   </label>
                   <div className="flex flex-col sm:flex-row gap-3">
@@ -1153,11 +1153,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       value={qrInput}
                       onChange={(e) => setQrInput(e.target.value)}
                       placeholder="APPC26|APPC-2026-1001|TKT-...|..."
-                      className="flex-1 rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-xs font-mono"
+                      className="flex-1 rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-xs font-mono"
                     />
                     <button
                       type="submit"
-                      className="rounded-md bg-[#0B1A2E] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#132845] cursor-pointer whitespace-nowrap shrink-0"
+                      className="rounded-md bg-[#302072] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1B1550] cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isId ? 'Validasi QR' : 'Validate QR'}
                     </button>
@@ -1169,9 +1169,9 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                     e.preventDefault();
                     if (manualRegInput.trim()) handleRunCheckin({ registrationNumber: manualRegInput.trim() });
                   }}
-                  className="space-y-3 border-t border-[#E2E8F0] pt-5"
+                  className="space-y-3 border-t border-[#E4E1F2] pt-5"
                 >
-                  <label className="block text-xs font-medium text-[#475569]">
+                  <label className="block text-xs font-medium text-[#332E4D]">
                     {isId ? 'Check-in Manual (Cadangan bila baterai ponsel peserta habis)' : 'Manual Fallback Check-in (by Registration Number)'}
                   </label>
                   <div className="flex flex-col sm:flex-row gap-3">
@@ -1179,19 +1179,19 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       value={manualRegInput}
                       onChange={(e) => setManualRegInput(e.target.value)}
                       placeholder="APPC-2026-1003"
-                      className="flex-1 rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-xs font-mono"
+                      className="flex-1 rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-xs font-mono"
                     />
                     <button
                       type="submit"
-                      className="rounded-md border border-[#0B1A2E] px-5 py-2.5 text-xs font-semibold text-[#0B1A2E] hover:bg-[#0B1A2E] hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                      className="rounded-md border border-[#302072] px-5 py-2.5 text-xs font-semibold text-[#1B1550] hover:bg-[#302072] hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isId ? 'Check-in Manual' : 'Manual Check-in'}
                     </button>
                   </div>
                 </form>
 
-                <div className="border-t border-[#E2E8F0] pt-5 space-y-2.5">
-                  <div className="text-xs font-medium text-[#64748B]">
+                <div className="border-t border-[#E4E1F2] pt-5 space-y-2.5">
+                  <div className="text-xs font-medium text-[#332E4D]">
                     {isId ? 'Simulasi Cepat Pemindaian Kamera Gate A:' : 'Quick Gate A Scan Simulation:'}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1208,7 +1208,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                               handleRunCheckin({ qrPayload: r.ticket.qrPayload });
                             }
                           }}
-                          className="rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-mono text-[#0B1A2E] hover:border-[#0B1A2E] cursor-pointer"
+                          className="rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3 py-1.5 text-xs font-mono text-[#1B1550] hover:border-[#302072] cursor-pointer"
                         >
                           Scan {r.registrationNumber} ({r.ticket?.checkedInAt ? 'Already In' : 'Fresh'})
                         </button>
@@ -1269,7 +1269,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+                  <div className="rounded-xl border border-[#E4E1F2] bg-white p-8 text-center text-sm text-[#332E4D]">
                     {isId
                       ? 'Hasil verifikasi pemindaian QR (VALID / DUPLIKAT / INVALID) akan tampil instan di sini.'
                       : 'Instant QR verification readout (VALID / DUPLICATE / INVALID) will appear here.'}

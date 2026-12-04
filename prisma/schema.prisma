@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model TicketCategory {
+  id                String         @id
+  code              String         @unique
+  nameEn            String
+  nameId            String
+  descriptionEn     String
+  descriptionId     String
+  delegateType      String
+  earlyBirdUSD      Int
+  regularUSD        Int
+  earlyBirdIDR      Int
+  regularIDR        Int
+  quota             Int
+  registeredCount   Int            @default(0)
+  isEarlyBirdActive Boolean        @default(true)
+  sortOrder         Int            @default(0)
+  registrations     Registration[]
+}
+
+model WorkshopOption {
+  id            String @id
+  code          String @unique
+  titleEn       String
+  titleId       String
+  dateLabelEn   String
+  dateLabelId   String
+  priceUSD      Int
+  priceIDR      Int
+  quota         Int
+  enrolledCount Int    @default(0)
+  sortOrder     Int    @default(0)
+}
+
+model CmsContent {
+  id                  String   @id @default("default")
+  heroAnnouncementEn  String
+  heroAnnouncementId  String
+  heroTitleEn         String
+  heroTitleId         String
+  heroSubtitleEn      String
+  heroSubtitleId      String
+  chairMessageLeadEn  String
+  chairMessageLeadId  String
+  chairMessageBodyEn  String
+  chairMessageBodyId  String
+  secretariatNoticeEn String
+  secretariatNoticeId String
+  lastRevalidatedAt   DateTime @default(now())
+}
+
+model Registration {
+  id                 String         @id
+  registrationNumber String         @unique
+  titlePrefix        String         @default("")
+  fullName           String
+  titleSuffix        String         @default("")
+  email              String
+  phone              String
+  countryCode        String
+  countryName        String
+  region             String
+  institution        String
+  categoryId         String
+  category           TicketCategory @relation(fields: [categoryId], references: [id])
+  workshopIds        String[]       @default([])
+  currency           String
+  totalAmount        Int
+  preferredLocale    String         @default("en")
+  status             String         @default("PENDING_PAYMENT")
+  consentAccepted    Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  ticket             ETicket?
+  payments           Payment[]
+
+  @@index([email])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ETicket {
+  id                 String       @id
+  registrationId     String       @unique
+  registration       Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationNumber String       @unique
+  qrPayload          String       @unique
+  issuedAt           DateTime     @default(now())
+  checkedInAt        DateTime?
+  checkedInBy        String?
+  locale             String       @default("en")
+}
+
+model Payment {
+  id                 String       @id
+  registrationId     String
+  registration       Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationNumber String
+  gateway            String
+  method             String
+  currency           String
+  amount             Int
+  status             String
+  externalRef        String
+  paidAt             DateTime?
+  createdAt          DateTime     @default(now())
+
+  @@index([registrationNumber])
+  @@index([status])
+}
+
+model WebhookLog {
+  id                 String   @id
+  gateway            String
+  idempotencyKey     String   @unique
+  registrationNumber String
+  eventType          String
+  signatureValid     Boolean  @default(true)
+  status             String
+  receivedAt         DateTime @default(now())
+
+  @@index([receivedAt])
+}
+
+model Abstract {
+  id                String           @id
+  abstractCode      String           @unique
+  title             String
+  authorName        String
+  authorEmail       String
+  institution       String
+  country           String
+  topicTrack        String
+  presentationType  String
+  summary           String
+  fileName          String
+  fileSizeBytes     Int
+  fileChecksum      String
+  scanStatus        String           @default("CLEAN")
+  status            String           @default("Submitted")
+  assignedReviewers String[]         @default([])
+  submittedAt       DateTime         @default(now())
+  reviews           AbstractReview[]
+
+  @@index([authorEmail])
+  @@index([status])
+}
+
+model AbstractReview {
+  id             String   @id
+  abstractId     String
+  abstract       Abstract @relation(fields: [abstractId], references: [id], onDelete: Cascade)
+  reviewerName   String
+  score          Int
+  recommendation String
+  comments       String
+  reviewedAt     DateTime @default(now())
+}
+
+model Inquiry {
+  id           String   @id
+  type         String
+  name         String
+  email        String
+  organization String   @default("")
+  subject      String
+  message      String
+  tierInterest String?
+  locale       String   @default("en")
+  status       String   @default("Open")
+  createdAt    DateTime @default(now())
+
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id
+  actor      String
+  role       String
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  ipAddress  String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AdminCredential {
+  id            String   @id @default("primary")
+  actorName     String
+  salt          String
+  hash          String
+  mfaSecretCode String
+  claimedAt     DateTime @default(now())
+}
+
+model AdminSession {
+  token     String   @id
+  actor     String
+  role      String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
