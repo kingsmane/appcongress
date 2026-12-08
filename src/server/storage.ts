@@ -83,3 +83,36 @@ export async function createAbstractDownloadPresignedUrl(params: {
   const downloadUrl = await getSignedUrl(getS3Client(), command, { expiresIn: expiresInSeconds });
   return { downloadUrl, expiresInSeconds };
 }
+
+/**
+ * Reads the first 16 bytes directly from S3/R2 (Range: bytes=0-15) to verify true binary magic bytes
+ * server-side instead of trusting client-reported file headers.
+ */
+export async function verifyStoredObjectMagicBytes(params: {
+  storageKey: string;
+  ext: 'pdf' | 'docx';
+}): Promise<{ valid: boolean; detectedHex?: string }> {
+  const cfg = getS3Config();
+  if (!cfg.enabled) {
+    return { valid: true };
+  }
+
+  const command = new GetObjectCommand({
+    Bucket: cfg.bucket,
+    Key: params.storageKey,
+    Range: 'bytes=0-15',
+  });
+
+  const resp = await getS3Client().send(command);
+  if (!resp.Body) {
+    return { valid: false };
+  }
+
+  const bytes = await resp.Body.transformToByteArray();
+  const hex = Buffer.from(bytes).toString('hex').toUpperCase();
+  const valid =
+    (params.ext === 'pdf' && hex.startsWith('25504446')) ||
+    (params.ext === 'docx' && hex.startsWith('504B0304'));
+
+  return { valid, detectedHex: hex.slice(0, 16) };
+}

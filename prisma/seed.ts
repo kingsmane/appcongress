@@ -176,6 +176,8 @@ async function main() {
   const existingReg = await prisma.registration.findUnique({ where: { registrationNumber: 'APPC-2026-1001' } });
   if (!existingReg) {
     const tktId = 'TKT-9012A';
+    const qrPayload = signSeedTicket('APPC-2026-1001', tktId);
+    const qrTokenHash = crypto.createHash('sha256').update(qrPayload).digest('hex');
     await prisma.registration.create({
       data: {
         id: 'reg-1001',
@@ -191,6 +193,9 @@ async function main() {
         institution: 'RSUPN Dr. Cipto Mangunkusumo, Jakarta',
         categoryId: 'cat-local',
         workshopIds: ['ws-nicu'],
+        workshops: {
+          create: [{ workshopId: 'ws-nicu' }],
+        },
         currency: 'IDR',
         totalAmount: 5400000,
         preferredLocale: 'id',
@@ -200,7 +205,8 @@ async function main() {
           create: {
             id: tktId,
             registrationNumber: 'APPC-2026-1001',
-            qrPayload: signSeedTicket('APPC-2026-1001', tktId),
+            qrPayload,
+            qrTokenHash,
             locale: 'id',
           },
         },

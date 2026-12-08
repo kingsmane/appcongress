@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from './db.js';
 import {
   mapAbstract,
+  mapAbstractStatus,
   mapAuditLog,
   mapCategory,
   mapCms,
@@ -26,7 +27,9 @@ import {
   createAbstractDownloadPresignedUrl,
   createAbstractUploadPresignedUrl,
   isObjectStorageEnabled,
+  verifyStoredObjectMagicBytes,
 } from './storage.js';
+import { isTurnstileEnabled, verifyTurnstileToken } from './turnstile.js';
 import { buildTotpOtpAuthUri, computeTotpCode, generateTotpSecret, verifyTotpCode } from './totp.js';
 import type { AdminDashboardAnalytics, AdminRole, CmsContentState, Locale } from '../shared/types.js';
 
@@ -110,6 +113,10 @@ function timingSafeCompare(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function hashTicketPayload(qrPayload: string): string {
+  return crypto.createHash('sha256').update(qrPayload).digest('hex');
+}
+
 function signTicketToken(registrationNumber: string, ticketId: string): string {
   const nonce = crypto.randomBytes(6).toString('hex').toUpperCase();
   const payload = `APPC26|${registrationNumber}|${ticketId}|${nonce}`;
@@ -190,6 +197,7 @@ const createRegistrationSchema = z.object({
   currency: z.enum(['USD', 'IDR']),
   preferredLocale: z.enum(['en', 'id']),
   consentAccepted: z.literal(true),
+  turnstileToken: z.string().trim().max(2048).optional(),
 });
 
 const payRegistrationSchema = z.object({
@@ -216,6 +224,7 @@ const createAbstractSchema = z.object({
   fileSizeBytes: z.number().int().min(100).max(10 * 1024 * 1024),
   fileMagicHex: z.string().trim().min(4).max(32),
   fileStorageKey: z.string().trim().max(300).optional(),
+  turnstileToken: z.string().trim().max(2048).optional(),
 });
 
 const createInquirySchema = z.object({
@@ -228,6 +237,7 @@ const createInquirySchema = z.object({
   tierInterest: z.string().trim().max(80).optional(),
   locale: z.enum(['en', 'id']),
   humanChallengePassed: z.literal(true),
+  turnstileToken: z.string().trim().max(2048).optional(),
 });
 
 const adminClaimSchema = z.object({
@@ -394,6 +404,7 @@ export function createApiApp(): Express {
             storage: isObjectStorageEnabled() ? 'r2/s3' : 'metadata-only',
             email: isEmailEnabled() ? 'resend' : 'disabled',
             rateLimit: isDistributedRateLimitEnabled() ? 'upstash-redis' : 'memory',
+            turnstile: isTurnstileEnabled() ? 'enforced' : 'bypassed',
           },
           timestamp: new Date().toISOString(),
         });
@@ -431,7 +442,7 @@ export function createApiApp(): Express {
       const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
       const result = await createMidtransSnapTransaction({
         orderId: reg.registrationNumber,
-        grossAmountIDR: reg.totalAmount,
+        grossAmountIDR: Number(reg.totalAmount),
         customerName: `${reg.titlePrefix} ${reg.fullName}`.trim(),
         customerEmail: reg.email,
         customerPhone: reg.phone,
@@ -465,7 +476,7 @@ export function createApiApp(): Express {
       const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
       const result = await createStripeCheckoutSession({
         registrationNumber: reg.registrationNumber,
-        amountUSD: reg.totalAmount,
+        amountUSD: Number(reg.totalAmount),
         customerEmail: reg.email,
         itemName: `APPC 2026 - ${reg.category.nameEn}`,
         successUrl: `${appUrl}/#/${reg.preferredLocale}/registration`,
@@ -527,6 +538,7 @@ export function createApiApp(): Express {
             idempotencyKey,
             registrationNumber: reg.registrationNumber,
             eventType: `midtrans.${txStatus}`,
+            payload: req.body,
             signatureValid: true,
             status: isPaid ? 'PROCESSED' : 'LOGGED',
           },
@@ -550,12 +562,14 @@ export function createApiApp(): Express {
         if (isPaid) {
           if (!reg.ticket) {
             const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+            const qrPayload = signTicketToken(reg.registrationNumber, ticketId);
             await tx.eTicket.create({
               data: {
                 id: ticketId,
                 registrationId: reg.id,
                 registrationNumber: reg.registrationNumber,
-                qrPayload: signTicketToken(reg.registrationNumber, ticketId),
+                qrPayload,
+                qrTokenHash: hashTicketPayload(qrPayload),
                 locale: reg.preferredLocale,
               },
             });
@@ -661,12 +675,14 @@ export function createApiApp(): Express {
         if (isPaid) {
           if (!reg.ticket) {
             const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+            const qrPayload = signTicketToken(reg.registrationNumber, ticketId);
             await tx.eTicket.create({
               data: {
                 id: ticketId,
                 registrationId: reg.id,
                 registrationNumber: reg.registrationNumber,
-                qrPayload: signTicketToken(reg.registrationNumber, ticketId),
+                qrPayload,
+                qrTokenHash: hashTicketPayload(qrPayload),
                 locale: reg.preferredLocale,
               },
             });
@@ -721,6 +737,10 @@ export function createApiApp(): Express {
         return res.status(400).json({ error: 'Invalid registration data.', details: parsed.error.flatten() });
       }
       const data = parsed.data;
+      const turnstile = await verifyTurnstileToken({ token: data.turnstileToken, remoteIp: getClientIp(req) });
+      if (!turnstile.verified) {
+        return res.status(403).json({ error: turnstile.error || 'Bot verification failed.' });
+      }
       const apacCodes = new Set(['ID', 'SG', 'MY', 'JP', 'AU', 'KR', 'TH', 'PH', 'VN', 'NZ', 'IN', 'TW', 'HK']);
 
       const created = await prisma.$transaction(async (tx) => {
@@ -758,11 +778,11 @@ export function createApiApp(): Express {
               ? category.earlyBirdUSD
               : category.regularUSD
             : earlyBirdOpen
-              ? category.earlyBirdIDR
-              : category.regularIDR;
+              ? Number(category.earlyBirdIDR)
+              : Number(category.regularIDR);
 
         const workshopTotal = selectedWorkshops.reduce(
-          (sum, ws) => sum + (data.currency === 'USD' ? ws.priceUSD : ws.priceIDR),
+          (sum, ws) => sum + (data.currency === 'USD' ? ws.priceUSD : Number(ws.priceIDR)),
           0,
         );
 
@@ -784,11 +804,15 @@ export function createApiApp(): Express {
             institution: data.institution,
             categoryId: category.id,
             workshopIds: selectedWorkshops.map((w) => w.id),
+            workshops: {
+              create: selectedWorkshops.map((w) => ({ workshopId: w.id })),
+            },
             currency: data.currency,
-            totalAmount: basePrice + workshopTotal,
+            totalAmount: BigInt(basePrice + workshopTotal),
             preferredLocale: data.preferredLocale,
             status: 'PENDING_PAYMENT',
             consentAccepted: true,
+            consentVersion: 'UU-PDP-2026-v1',
             expiresAt,
           },
           include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
@@ -872,12 +896,14 @@ export function createApiApp(): Express {
 
         if (outcome === 'PAID') {
           const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          const qrPayload = signTicketToken(existing.registrationNumber, ticketId);
           await tx.eTicket.create({
             data: {
               id: ticketId,
               registrationId: existing.id,
               registrationNumber: existing.registrationNumber,
-              qrPayload: signTicketToken(existing.registrationNumber, ticketId),
+              qrPayload,
+              qrTokenHash: hashTicketPayload(qrPayload),
               locale: existing.preferredLocale,
             },
           });
@@ -998,7 +1024,7 @@ export function createApiApp(): Express {
           country: a.country,
           topicTrack: a.topicTrack,
           presentationType: a.presentationType,
-          status: a.status,
+          status: mapAbstractStatus(a.status),
           submittedAt: a.submittedAt.toISOString(),
           reviewCount: a.reviews.length,
           ...(email || code ? { latestComment: a.reviews[0]?.comments || null } : {}),
@@ -1034,6 +1060,10 @@ export function createApiApp(): Express {
         return res.status(400).json({ error: 'Invalid abstract submission fields.', details: parsed.error.flatten() });
       }
       const data = parsed.data;
+      const turnstile = await verifyTurnstileToken({ token: data.turnstileToken, remoteIp: getClientIp(req) });
+      if (!turnstile.verified) {
+        return res.status(403).json({ error: turnstile.error || 'Bot verification failed.' });
+      }
       const ext = data.fileName.toLowerCase().split('.').pop();
       const magic = data.fileMagicHex.toUpperCase();
 
@@ -1043,6 +1073,18 @@ export function createApiApp(): Express {
         return res.status(400).json({
           error: 'File rejected by security validator: only genuine PDF or DOCX documents (verified via magic bytes) up to 10 MB are accepted.',
         });
+      }
+
+      if (data.fileStorageKey && isObjectStorageEnabled()) {
+        const verifiedObj = await verifyStoredObjectMagicBytes({
+          storageKey: data.fileStorageKey,
+          ext: isPdf ? 'pdf' : 'docx',
+        });
+        if (!verifiedObj.valid) {
+          return res.status(400).json({
+            error: 'Server-side R2/S3 binary header check failed: uploaded file does not match genuine PDF/DOCX signature.',
+          });
+        }
       }
 
       const count = await prisma.abstract.count();
@@ -1106,6 +1148,10 @@ export function createApiApp(): Express {
         return res.status(400).json({ error: 'Please complete all required inquiry fields and human verification.' });
       }
       const data = parsed.data;
+      const turnstile = await verifyTurnstileToken({ token: data.turnstileToken, remoteIp: getClientIp(req) });
+      if (!turnstile.verified) {
+        return res.status(403).json({ error: turnstile.error || 'Bot verification failed.' });
+      }
       const item = await prisma.inquiry.create({
         data: {
           id: `inq-${crypto.randomUUID()}`,
@@ -1460,8 +1506,8 @@ export function createApiApp(): Express {
         checkedInCount,
         asiaPacificCount,
         globalCount: Math.max(0, totalRegistrations - asiaPacificCount),
-        revenueIDR: revenueIdrAgg._sum.totalAmount ?? 0,
-        revenueUSD: revenueUsdAgg._sum.totalAmount ?? 0,
+        revenueIDR: Number(revenueIdrAgg._sum.totalAmount ?? 0n),
+        revenueUSD: Number(revenueUsdAgg._sum.totalAmount ?? 0n),
         totalAbstracts,
         acceptedAbstracts,
         openInquiries,
@@ -1515,12 +1561,14 @@ export function createApiApp(): Express {
       const updated = await prisma.$transaction(async (tx) => {
         if (!existing.ticket) {
           const ticketId = `TKT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          const qrPayload = signTicketToken(existing.registrationNumber, ticketId);
           await tx.eTicket.create({
             data: {
               id: ticketId,
               registrationId: existing.id,
               registrationNumber: existing.registrationNumber,
-              qrPayload: signTicketToken(existing.registrationNumber, ticketId),
+              qrPayload,
+              qrTokenHash: hashTicketPayload(qrPayload),
               locale: existing.preferredLocale,
             },
           });
@@ -1683,12 +1731,13 @@ export function createApiApp(): Express {
         return res.status(404).json({ error: 'Abstract not found.' });
       }
 
-      const nextStatus =
+      const nextStatusEnum =
         parsed.data.recommendation === 'Accept'
           ? 'Accepted'
           : parsed.data.recommendation === 'Reject'
             ? 'Rejected'
-            : 'Revision Required';
+            : 'RevisionRequired';
+      const nextStatusLabel = mapAbstractStatus(nextStatusEnum);
 
       const updated = await prisma.$transaction(async (tx) => {
         await tx.abstractReview.create({
@@ -1703,7 +1752,7 @@ export function createApiApp(): Express {
         });
         return tx.abstract.update({
           where: { id: existing.id },
-          data: { status: nextStatus },
+          data: { status: nextStatusEnum },
           include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
         });
       });
@@ -1713,9 +1762,22 @@ export function createApiApp(): Express {
         authorName: existing.authorName,
         abstractCode: existing.abstractCode,
         title: existing.title,
-        status: nextStatus,
+        status: nextStatusLabel,
         score: parsed.data.score,
         comments: parsed.data.comments,
+      });
+
+      await prisma.notificationOutbox.create({
+        data: {
+          channel: 'email',
+          recipient: existing.authorEmail,
+          subject: `[APPC 2026] Abstract Decision (${nextStatusLabel}) — ${existing.abstractCode}`,
+          payload: { abstractCode: existing.abstractCode, status: nextStatusLabel, score: parsed.data.score },
+          status: emailResult.sent ? 'SENT' : 'PENDING',
+          attempts: 1,
+          lastError: emailResult.reason ?? null,
+          sentAt: emailResult.sent ? new Date() : null,
+        },
       });
 
       await appendAudit(
@@ -1724,7 +1786,7 @@ export function createApiApp(): Express {
         'ABSTRACT_DECISION_PUBLISHED',
         'abstract',
         existing.abstractCode,
-        `Score ${parsed.data.score}/100 · Decision: ${nextStatus}. Author email: ${emailResult.sent ? `sent (${emailResult.id})` : `logged (${emailResult.reason})`}.`,
+        `Score ${parsed.data.score}/100 · Decision: ${nextStatusLabel}. Author email: ${emailResult.sent ? `sent (${emailResult.id})` : `logged (${emailResult.reason})`}.`,
         req,
       );
 
@@ -1920,6 +1982,103 @@ export function createApiApp(): Express {
         checkedInAt: now.toISOString(),
         latencyMs: Math.max(2, Date.now() - startMs),
       });
+    }),
+  );
+
+  // ==================== CRON: AUTO-RELEASE EXPIRED QUOTAS ====================
+
+  const handleReleaseExpiredQuotas = asyncHandler(async (req, res) => {
+    const cronSecret = (process.env.CRON_SECRET || '').trim();
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+    if (cronSecret && !timingSafeCompare(bearer, cronSecret)) {
+      // Allow SUPER_ADMIN session as fallback for manual trigger
+      const cookies = parseCookies(req.headers.cookie);
+      const sessToken = cookies[ADMIN_COOKIE_NAME] || bearer;
+      const sess = sessToken ? await prisma.adminSession.findUnique({ where: { token: sessToken } }) : null;
+      if (!sess || sess.role !== 'SUPER_ADMIN' || sess.expiresAt.getTime() < Date.now()) {
+        return res.status(401).json({ error: 'Unauthorized cron trigger.' });
+      }
+    }
+
+    const now = new Date();
+    const expiredRegs = await prisma.registration.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        expiresAt: { lt: now },
+      },
+      take: 200,
+    });
+
+    let releasedCount = 0;
+    for (const reg of expiredRegs) {
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.registration.updateMany({
+          where: { id: reg.id, status: 'PENDING_PAYMENT' },
+          data: { status: 'CANCELLED' },
+        });
+        if (updated.count > 0) {
+          await tx.ticketCategory.updateMany({
+            where: { id: reg.categoryId, registeredCount: { gt: 0 } },
+            data: { registeredCount: { decrement: 1 } },
+          });
+          for (const wsId of reg.workshopIds) {
+            await tx.workshopOption.updateMany({
+              where: { id: wsId, enrolledCount: { gt: 0 } },
+              data: { enrolledCount: { decrement: 1 } },
+            });
+          }
+          releasedCount += 1;
+        }
+      });
+    }
+
+    if (releasedCount > 0) {
+      await appendAudit(
+        'Quota Release Cron',
+        'SYSTEM',
+        'EXPIRED_QUOTAS_RELEASED',
+        'registration',
+        `batch-${releasedCount}`,
+        `Automatically cancelled ${releasedCount} expired PENDING_PAYMENT registration(s) and restored seat quotas.`,
+        req,
+      );
+    }
+
+    return res.json({ ok: true, releasedCount, checkedAt: now.toISOString() });
+  });
+
+  app.get('/api/cron/release-expired-quotas', handleReleaseExpiredQuotas);
+  app.post('/api/cron/release-expired-quotas', handleReleaseExpiredQuotas);
+
+  // ==================== OFFLINE CHECK-IN ROSTER (ENCRYPTED CACHE SOURCE) ====================
+
+  app.get(
+    '/api/admin/checkin/offline-roster',
+    requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN', 'CHECKIN_OFFICER']),
+    asyncHandler(async (_req, res) => {
+      const paidRegs = await prisma.registration.findMany({
+        where: { status: 'PAID', ticket: { isNot: null } },
+        include: { ticket: true, category: true },
+        orderBy: { createdAt: 'desc' },
+        take: 5000,
+      });
+
+      const roster = paidRegs.map((r) => ({
+        registrationNumber: r.registrationNumber,
+        ticketId: r.ticket!.id,
+        qrTokenHash: crypto.createHash('sha256').update(r.ticket!.qrPayload).digest('hex'),
+        delegateName: `${r.titlePrefix} ${r.fullName}${r.titleSuffix ? `, ${r.titleSuffix}` : ''}`.trim(),
+        institution: r.institution,
+        countryName: r.countryName,
+        categoryEn: r.category.nameEn,
+        checkedInAt: r.ticket!.checkedInAt?.toISOString() ?? null,
+        checkedInBy: r.ticket!.checkedInBy ?? null,
+      }));
+
+      return res.json({ count: roster.length, generatedAt: new Date().toISOString(), roster });
     }),
   );
 

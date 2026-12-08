@@ -24,6 +24,12 @@ import {
   exportAttendanceExcel,
   exportFinanceAndRegistrationsExcel,
 } from '../utils/excelExport';
+import {
+  getOfflineCacheStats,
+  saveEncryptedOfflineRoster,
+  syncPendingOfflineCheckins,
+  verifyAndQueueOfflineCheckin,
+} from '../utils/offlineCheckin';
 import type {
   AbstractRecord,
   AdminDashboardAnalytics,
@@ -104,6 +110,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
   const [qrInput, setQrInput] = useState('');
   const [manualRegInput, setManualRegInput] = useState('');
+  const [offlineStats, setOfflineStats] = useState<{ cachedCount: number; cachedAt: string | null; pendingSyncCount: number }>({
+    cachedCount: 0,
+    cachedAt: null,
+    pendingSyncCount: 0,
+  });
+  const [offlineBusy, setOfflineBusy] = useState(false);
   const [staffList, setStaffList] = useState<Array<{ id: string; name: string; email: string; role: string; isActive: boolean; createdAt: string }>>([]);
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
@@ -177,6 +189,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   useEffect(() => {
     if (token) {
       loadOverview(token);
+      void getOfflineCacheStats().then(setOfflineStats);
     }
   }, [token, loadOverview]);
 
@@ -421,17 +434,85 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     }
   }
 
+  async function handleDownloadOfflineRoster() {
+    if (!token) return;
+    setOfflineBusy(true);
+    try {
+      const res = await fetch('/api/admin/checkin/offline-roster', {
+        credentials: 'include',
+        headers: token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to download offline roster.');
+      await saveEncryptedOfflineRoster(json.roster || [], `appc26-gate-${actorName}`);
+      const stats = await getOfflineCacheStats();
+      setOfflineStats(stats);
+      showToast(
+        isId
+          ? `Cache offline terenkripsi (AES-GCM) tersimpan: ${stats.cachedCount} tiket.`
+          : `Encrypted offline roster (AES-GCM) saved: ${stats.cachedCount} tickets.`,
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Offline cache failed.');
+    } finally {
+      setOfflineBusy(false);
+    }
+  }
+
+  async function handleSyncOfflineQueue() {
+    if (!token) return;
+    setOfflineBusy(true);
+    try {
+      const { synced, remaining } = await syncPendingOfflineCheckins(async (item) => {
+        const res = await fetch('/api/admin/checkin', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(item),
+        });
+        return res.ok || res.status === 409;
+      });
+      setOfflineStats(await getOfflineCacheStats());
+      showToast(
+        isId
+          ? `Sinkronisasi selesai: ${synced} terkirim, ${remaining} tersisa.`
+          : `Sync complete: ${synced} synced, ${remaining} remaining.`,
+      );
+      if (synced > 0) loadOverview(token);
+    } finally {
+      setOfflineBusy(false);
+    }
+  }
+
   async function handleRunCheckin(payload: { qrPayload?: string; registrationNumber?: string }) {
     if (!token) return;
     setCheckinResult(null);
-    const res = await fetch('/api/admin/checkin', {
-      method: 'POST',
-      credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ ...payload, officerName: `${actorName} (Gate A)` }),
-    });
-    const json = await res.json();
-    setCheckinResult(json);
-    loadOverview(token);
+    try {
+      const res = await fetch('/api/admin/checkin', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ ...payload, officerName: `${actorName} (Gate A)` }),
+      });
+      const json = await res.json();
+      setCheckinResult(json);
+      loadOverview(token);
+    } catch {
+      // Automatic fallback to Encrypted IndexedDB Offline Roster if venue network drops
+      const offlineRes = await verifyAndQueueOfflineCheckin({
+        ...payload,
+        officerName: `${actorName} (Gate A)`,
+        passphrase: `appc26-gate-${actorName}`,
+      });
+      setCheckinResult(offlineRes);
+      setOfflineStats(await getOfflineCacheStats());
+    }
   }
 
   if (authStatusLoading) {
@@ -1441,6 +1522,39 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                     <Download className="w-3.5 h-3.5 text-[#FDE449]" />
                     <span>{isId ? 'Rekap Kehadiran (.xlsx)' : 'Export Attendance (.xlsx)'}</span>
                   </button>
+                </div>
+
+                {/* Encrypted Offline Check-in Cache Control (Venue DR) */}
+                <div className="rounded-[5px] border border-[#D8D4EB] bg-[#FAF9FE] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs text-[#332E4D] space-y-0.5">
+                    <div className="font-semibold text-[#1B1550]">
+                      {isId ? 'Mode Cadangan Offline Terenkripsi (IndexedDB AES-GCM)' : 'Encrypted Offline Fallback (IndexedDB AES-GCM)'}
+                    </div>
+                    <div className="font-mono text-[11px]">
+                      {offlineStats.cachedCount} {isId ? 'tiket tersimpan' : 'tickets cached'} · {offlineStats.pendingSyncCount}{' '}
+                      {isId ? 'antrean sync' : 'pending sync'}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={offlineBusy}
+                      onClick={handleDownloadOfflineRoster}
+                      className="rounded-[5px] border border-[#1B1550] bg-white px-3 py-1.5 text-xs font-semibold text-[#1B1550] hover:bg-[#1B1550] hover:text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {isId ? 'Unduh Cache Offline' : 'Download Offline Cache'}
+                    </button>
+                    {offlineStats.pendingSyncCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={offlineBusy}
+                        onClick={handleSyncOfflineQueue}
+                        className="rounded-[5px] bg-[#FDE449] px-3 py-1.5 text-xs font-semibold text-[#120D3A] hover:bg-[#f5d828] cursor-pointer disabled:opacity-50"
+                      >
+                        {isId ? `Sinkronkan (${offlineStats.pendingSyncCount})` : `Sync Queue (${offlineStats.pendingSyncCount})`}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <QrCameraScanner

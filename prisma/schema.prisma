@@ -9,6 +9,54 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// ============================================================================
+// PostgreSQL Native Enums (Strict Domain Integrity)
+// ============================================================================
+
+enum CurrencyCode {
+  USD
+  IDR
+}
+
+enum LocaleCode {
+  en
+  id
+}
+
+enum RegistrationStatusEnum {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+  CANCELLED
+}
+
+enum PaymentStatusEnum {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+enum StaffRoleEnum {
+  SUPER_ADMIN
+  EVENT_ADMIN
+  FINANCE_OFFICER
+  SCIENTIFIC_REVIEWER
+  CHECKIN_OFFICER
+}
+
+enum AbstractStatusEnum {
+  Submitted
+  UnderReview      @map("Under Review")
+  RevisionRequired @map("Revision Required")
+  Accepted
+  Rejected
+}
+
+// ============================================================================
+// Core Conference & Ticketing Models
+// ============================================================================
+
 model TicketCategory {
   id                String         @id
   code              String         @unique
@@ -19,8 +67,8 @@ model TicketCategory {
   delegateType      String
   earlyBirdUSD      Int
   regularUSD        Int
-  earlyBirdIDR      Int
-  regularIDR        Int
+  earlyBirdIDR      BigInt
+  regularIDR        BigInt
   quota             Int
   registeredCount   Int            @default(0)
   isEarlyBirdActive Boolean        @default(true)
@@ -30,17 +78,18 @@ model TicketCategory {
 }
 
 model WorkshopOption {
-  id            String @id
-  code          String @unique
+  id            String                 @id
+  code          String                 @unique
   titleEn       String
   titleId       String
   dateLabelEn   String
   dateLabelId   String
   priceUSD      Int
-  priceIDR      Int
+  priceIDR      BigInt
   quota         Int
-  enrolledCount Int    @default(0)
-  sortOrder     Int    @default(0)
+  enrolledCount Int                    @default(0)
+  sortOrder     Int                    @default(0)
+  registrations RegistrationWorkshop[]
 }
 
 model CmsContent {
@@ -60,37 +109,139 @@ model CmsContent {
   lastRevalidatedAt   DateTime @default(now())
 }
 
+// ============================================================================
+// Dynamic Master CMS Tables (Speakers, Scientific Program, Sponsors, Booths)
+// ============================================================================
+
+model Speaker {
+  id              String           @id
+  name            String
+  credentials     String
+  institution     String
+  country         String
+  countryCode     String
+  subspecialtyKey String
+  subspecialtyEn  String
+  subspecialtyId  String
+  roleEn          String
+  roleId          String
+  bioEn           String
+  bioId           String
+  keynoteTopicEn  String
+  keynoteTopicId  String
+  featured        Boolean          @default(false)
+  sortOrder       Int              @default(0)
+  sessions        SessionSpeaker[]
+
+  @@index([countryCode])
+  @@index([subspecialtyKey])
+}
+
+model ScientificSession {
+  id            String           @id
+  dayIndex      Int
+  dayLabelEn    String
+  dayLabelId    String
+  startUtc      DateTime
+  endUtc        DateTime
+  room          String
+  sessionType   String
+  trackKey      String
+  trackLabelEn  String
+  trackLabelId  String
+  titleEn       String
+  titleId       String
+  descriptionEn String
+  descriptionId String
+  speakers      SessionSpeaker[]
+
+  @@index([dayIndex, startUtc])
+  @@index([trackKey])
+}
+
+model SessionSpeaker {
+  id        String            @id @default(uuid())
+  sessionId String
+  speakerId String
+  session   ScientificSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  speaker   Speaker           @relation(fields: [speakerId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, speakerId])
+}
+
+model SponsorTier {
+  id           String @id
+  name         String
+  priceUSD     String
+  priceIDR     String
+  slotsEn      String
+  slotsId      String
+  benefitsJson Json
+  sortOrder    Int    @default(0)
+}
+
+model ExhibitionBooth {
+  id            String  @id
+  code          String  @unique
+  tier          String
+  dimensions    String
+  status        String  @default("Available")
+  exhibitorName String?
+  x             Int
+  y             Int
+  w             Int
+  h             Int
+}
+
+// ============================================================================
+// Registrations, Normalized Workshops, E-Tickets, Payments & Webhooks
+// ============================================================================
+
 model Registration {
-  id                 String         @id
-  registrationNumber String         @unique
-  titlePrefix        String         @default("")
-  fullName           String
-  titleSuffix        String         @default("")
-  email              String
-  phone              String
-  countryCode        String
-  countryName        String
-  region             String
-  institution        String
-  categoryId         String
-  category           TicketCategory @relation(fields: [categoryId], references: [id])
-  workshopIds        String[]       @default([])
-  currency           String
-  totalAmount        Int
-  preferredLocale     String         @default("en")
-  status              String         @default("PENDING_PAYMENT")
-  consentAccepted     Boolean        @default(true)
+  id                  String                 @id
+  registrationNumber  String                 @unique
+  titlePrefix         String                 @default("")
+  fullName            String
+  titleSuffix         String                 @default("")
+  email               String
+  phone               String
+  countryCode         String
+  countryName         String
+  region              String
+  institution         String
+  categoryId          String
+  category            TicketCategory         @relation(fields: [categoryId], references: [id])
+  workshopIds         String[]               @default([])
+  workshops           RegistrationWorkshop[]
+  currency            CurrencyCode
+  totalAmount         BigInt
+  preferredLocale     LocaleCode             @default(en)
+  status              RegistrationStatusEnum @default(PENDING_PAYMENT)
+  consentAccepted     Boolean                @default(true)
+  consentVersion      String                 @default("UU-PDP-2026-v1")
+  consentTimestamp    DateTime               @default(now())
   expiresAt           DateTime?
-  certificateNumber   String?        @unique
-  certificateOverride Boolean        @default(false)
-  createdAt           DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-  ticket             ETicket?
-  payments           Payment[]
+  certificateNumber   String?                @unique
+  certificateOverride Boolean                @default(false)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  ticket              ETicket?
+  payments            Payment[]
 
   @@index([email])
   @@index([status, createdAt])
   @@index([status, expiresAt])
+}
+
+model RegistrationWorkshop {
+  id             String         @id @default(uuid())
+  registrationId String
+  workshopId     String
+  registration   Registration   @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  workshop       WorkshopOption @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+
+  @@unique([registrationId, workshopId])
 }
 
 model ETicket {
@@ -99,25 +250,26 @@ model ETicket {
   registration       Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   registrationNumber String       @unique
   qrPayload          String       @unique
+  qrTokenHash        String?      @unique
   issuedAt           DateTime     @default(now())
   checkedInAt        DateTime?
   checkedInBy        String?
-  locale             String       @default("en")
+  locale             LocaleCode   @default(en)
 }
 
 model Payment {
-  id                 String       @id
+  id                 String            @id
   registrationId     String
-  registration       Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registration       Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   registrationNumber String
   gateway            String
   method             String
-  currency           String
-  amount             Int
-  status             String
+  currency           CurrencyCode
+  amount             BigInt
+  status             PaymentStatusEnum
   externalRef        String
   paidAt             DateTime?
-  createdAt          DateTime     @default(now())
+  createdAt          DateTime          @default(now())
 
   @@unique([gateway, externalRef])
   @@index([registrationNumber])
@@ -138,9 +290,13 @@ model WebhookLog {
   @@index([receivedAt])
 }
 
+// ============================================================================
+// Scientific Abstracts, Assignments & Double-Blind Reviews
+// ============================================================================
+
 model Abstract {
-  id                String           @id
-  abstractCode      String           @unique
+  id                String               @id
+  abstractCode      String               @unique
   title             String
   authorName        String
   authorEmail       String
@@ -153,15 +309,27 @@ model Abstract {
   fileSizeBytes     Int
   fileChecksum      String
   fileStorageKey    String?
-  preferredLocale   String           @default("en")
-  scanStatus        String           @default("CLEAN")
-  status            String           @default("Submitted")
-  assignedReviewers String[]         @default([])
-  submittedAt       DateTime         @default(now())
+  preferredLocale   LocaleCode           @default(en)
+  scanStatus        String               @default("CLEAN")
+  status            AbstractStatusEnum   @default(Submitted)
+  assignedReviewers String[]             @default([])
+  assignments       AbstractAssignment[]
+  submittedAt       DateTime             @default(now())
   reviews           AbstractReview[]
 
   @@index([authorEmail])
   @@index([topicTrack, status])
+}
+
+model AbstractAssignment {
+  id          String    @id @default(uuid())
+  abstractId  String
+  staffUserId String
+  abstract    Abstract  @relation(fields: [abstractId], references: [id], onDelete: Cascade)
+  reviewer    StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  assignedAt  DateTime  @default(now())
+
+  @@unique([abstractId, staffUserId])
 }
 
 model AbstractReview {
@@ -175,20 +343,39 @@ model AbstractReview {
   reviewedAt     DateTime @default(now())
 }
 
+// ============================================================================
+// Inquiries, Outbox, Audit Trail & Staff RBAC Auth
+// ============================================================================
+
 model Inquiry {
-  id           String   @id
+  id           String     @id
   type         String
   name         String
   email        String
-  organization String   @default("")
+  organization String     @default("")
   subject      String
   message      String
   tierInterest String?
-  locale       String   @default("en")
-  status       String   @default("Open")
-  createdAt    DateTime @default(now())
+  locale       LocaleCode @default(en)
+  status       String     @default("Open")
+  createdAt    DateTime   @default(now())
 
   @@index([status])
+}
+
+model NotificationOutbox {
+  id        String    @id @default(uuid())
+  channel   String    @default("email")
+  recipient String
+  subject   String
+  payload   Json
+  status    String    @default("PENDING")
+  attempts  Int       @default(0)
+  lastError String?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
 }
 
 model AuditLog {
@@ -208,17 +395,18 @@ model AuditLog {
 }
 
 model StaffUser {
-  id             String    @id @default(uuid())
-  email          String    @unique
+  id             String               @id @default(uuid())
+  email          String               @unique
   name           String
-  role           String
+  role           StaffRoleEnum
   salt           String
   passwordHash   String
   totpSecret     String
-  failedAttempts Int       @default(0)
+  failedAttempts Int                  @default(0)
   lockedUntil    DateTime?
-  isActive       Boolean   @default(true)
-  createdAt      DateTime  @default(now())
+  isActive       Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  assignments    AbstractAssignment[]
 }
 
 model AdminCredential {
@@ -231,11 +419,11 @@ model AdminCredential {
 }
 
 model AdminSession {
-  token     String   @id
+  token     String        @id
   userId    String?
   actor     String
-  role      String
-  createdAt DateTime @default(now())
+  role      StaffRoleEnum
+  createdAt DateTime      @default(now())
   expiresAt DateTime
 
   @@index([expiresAt])

@@ -37,8 +37,8 @@ export function mapCategory(row: PrismaTicketCategory): TicketCategory {
     delegateType: row.delegateType as TicketCategory['delegateType'],
     earlyBirdUSD: row.earlyBirdUSD,
     regularUSD: row.regularUSD,
-    earlyBirdIDR: row.earlyBirdIDR,
-    regularIDR: row.regularIDR,
+    earlyBirdIDR: Number(row.earlyBirdIDR),
+    regularIDR: Number(row.regularIDR),
     quota: row.quota,
     registeredCount: row.registeredCount,
     isEarlyBirdActive: row.isEarlyBirdActive,
@@ -52,7 +52,7 @@ export function mapWorkshop(row: PrismaWorkshopOption): WorkshopOption {
     title: { en: row.titleEn, id: row.titleId },
     dateLabel: { en: row.dateLabelEn, id: row.dateLabelId },
     priceUSD: row.priceUSD,
-    priceIDR: row.priceIDR,
+    priceIDR: Number(row.priceIDR),
     quota: row.quota,
     enrolledCount: row.enrolledCount,
   };
@@ -89,7 +89,7 @@ export function mapPayment(row: PrismaPayment): PaymentRecord {
     gateway: row.gateway as PaymentRecord['gateway'],
     method: row.method,
     currency: row.currency as Currency,
-    amount: row.amount,
+    amount: Number(row.amount),
     status: row.status as PaymentRecord['status'],
     externalRef: row.externalRef,
     paidAt: row.paidAt ? row.paidAt.toISOString() : null,
@@ -120,7 +120,7 @@ export function mapRegistration(row: RegistrationWithRelations): RegistrationRec
     categoryName: { en: row.category.nameEn, id: row.category.nameId },
     workshopIds: row.workshopIds,
     currency: row.currency as Currency,
-    totalAmount: row.totalAmount,
+    totalAmount: Number(row.totalAmount),
     preferredLocale: row.preferredLocale as Locale,
     status: row.status as RegistrationStatus,
     consentAccepted: row.consentAccepted,
@@ -150,6 +150,12 @@ export type AbstractWithReviews = PrismaAbstract & {
   reviews: PrismaAbstractReview[];
 };
 
+export function mapAbstractStatus(status: string): AbstractStatus {
+  if (status === 'UnderReview') return 'Under Review';
+  if (status === 'RevisionRequired') return 'Revision Required';
+  return status as AbstractStatus;
+}
+
 export function mapAbstract(row: AbstractWithReviews): AbstractRecord {
   return {
     id: row.id,
@@ -167,7 +173,7 @@ export function mapAbstract(row: AbstractWithReviews): AbstractRecord {
     fileChecksum: row.fileChecksum,
     hasStoredFile: Boolean(row.fileStorageKey),
     scanStatus: 'CLEAN',
-    status: row.status as AbstractStatus,
+    status: mapAbstractStatus(row.status),
     assignedReviewers: row.assignedReviewers,
     reviews: row.reviews.map((rev) => ({
       id: rev.id,
