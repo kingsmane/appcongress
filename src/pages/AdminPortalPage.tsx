@@ -84,6 +84,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   const [enrolledMfaBanner, setEnrolledMfaBanner] = useState<string | null>(null);
 
   const [claimName, setClaimName] = useState('Prof. Hendra Prawira (Admin)');
+  const [loginEmail, setLoginEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -227,7 +228,11 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, mfaCode }),
+        body: JSON.stringify({
+          ...(loginEmail.trim() ? { email: loginEmail.trim() } : {}),
+          password,
+          mfaCode,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Authentication failed');
@@ -568,8 +573,8 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                 ? 'Belum ada kata sandi administrator yang ditetapkan di lingkungan server. Tetapkan kata sandi pertama Anda (di-hash scrypt di server) untuk mengklaim panel Admin dan mengaktifkan kode MFA 6 digit.'
                 : 'No administrator passcode is set in the server environment yet. Set your initial administrator password (hashed via scrypt on the server) to claim this portal and enroll your 6-digit MFA code.'
               : isId
-                ? 'Masukkan kata sandi administrator dan kode MFA 6 digit Anda. Token sesi disimpan eksklusif di memori browser dan diverifikasi di server.'
-                : 'Enter your administrator password and 6-digit MFA code. Session tokens are kept strictly in memory and verified server-side.'}
+                ? 'Masukkan email staf (opsional), kata sandi administrator, dan kode MFA/TOTP 6 digit. Sesi disimpan aman melalui HttpOnly cookie terverifikasi server.'
+                : 'Enter your staff email (optional), password, and 6-digit MFA/TOTP code. Sessions are secured via server-verified HttpOnly cookies.'}
           </p>
 
           {requiresInitialClaim ? (
@@ -616,6 +621,18 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
             </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
+                  {isId ? 'Email Staf (opsional untuk akun utama)' : 'Staff Email (optional for primary admin)'}
+                </label>
+                <input
+                  type="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="admin@appc2026.org"
+                  className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2.5 text-sm"
+                />
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-[#1B1550] mb-1.5">
                   {isId ? 'Kata Sandi Administrator' : 'Administrator Password'}
