@@ -97,6 +97,8 @@ export interface RegistrationRecord {
   preferredLocale: Locale;
   status: RegistrationStatus;
   consentAccepted: boolean;
+  certificateNumber?: string | null;
+  certificateOverride?: boolean;
   createdAt: string;
   updatedAt: string;
   ticket: ETicketRecord | null;

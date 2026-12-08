@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, CreditCard, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ScannableQrSvg } from '../components/EditorialVisuals';
+import { CertificateCard } from '../components/CertificateCard';
 import { SubpageBanner } from '../components/SubpageBanner';
 import { countriesList } from '../data/conferenceData';
 import type { Dictionary } from '../data/i18n';
@@ -67,6 +68,12 @@ export function RegistrationPage({
   const [lookupEmail, setLookupEmail] = useState('');
   const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [printTarget, setPrintTarget] = useState<'ticket' | 'certificate'>('ticket');
+
+  function triggerPrint(target: 'ticket' | 'certificate') {
+    setPrintTarget(target);
+    window.setTimeout(() => window.print(), 80);
+  }
 
   useEffect(() => {
     if (preselectedCategoryId) setCategoryId(preselectedCategoryId);
@@ -252,22 +259,23 @@ export function RegistrationPage({
     const fullDisplayName = `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`.trim();
 
     return (
-      <div className="space-y-4">
-        {/* Top Action Bar (hidden when printing) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 no-print">
-          <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{dict.registration.confirmedTitle}</span>
+      <div className="space-y-8">
+        <div className={`space-y-4 ${printTarget === 'certificate' ? 'no-print' : ''}`}>
+          {/* Top Action Bar (hidden when printing) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 no-print">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{dict.registration.confirmedTitle}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => triggerPrint('ticket')}
+              className="inline-flex items-center gap-2 rounded-[5px] bg-[#1B1550] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#302072] transition-colors cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-[#FDE449]" />
+              <span>{dict.registration.printTicket}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-[5px] bg-[#1B1550] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#302072] transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-[#FDE449]" />
-            <span>{dict.registration.printTicket}</span>
-          </button>
-        </div>
 
         {/* Official Boarding-Pass E-Ticket Card (Fits cleanly on 1 A4 page) */}
         <div className="eticket-print-card rounded-[8px] border border-[#D8D4EB] bg-white overflow-hidden shadow-sm">
@@ -382,6 +390,15 @@ export function RegistrationPage({
             <span className="font-mono font-semibold text-[#1B1550]">secretariat@appc2026.org</span>
           </div>
         </div>
+        </div>
+
+        {/* P2KB Digital Certificate (Unlocked automatically upon check-in or Super Admin override) */}
+        <CertificateCard
+          registration={reg}
+          locale={ticketLocale}
+          onPrintCertificate={() => triggerPrint('certificate')}
+          printFocused={printTarget === 'certificate'}
+        />
       </div>
     );
   }

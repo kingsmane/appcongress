@@ -77,11 +77,13 @@ model Registration {
   workshopIds        String[]       @default([])
   currency           String
   totalAmount        Int
-  preferredLocale    String         @default("en")
-  status             String         @default("PENDING_PAYMENT")
-  consentAccepted    Boolean        @default(true)
-  expiresAt          DateTime?
-  createdAt          DateTime       @default(now())
+  preferredLocale     String         @default("en")
+  status              String         @default("PENDING_PAYMENT")
+  consentAccepted     Boolean        @default(true)
+  expiresAt           DateTime?
+  certificateNumber   String?        @unique
+  certificateOverride Boolean        @default(false)
+  createdAt           DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   ticket             ETicket?
   payments           Payment[]

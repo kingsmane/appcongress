@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Requirement Revisi Final v2 (Strict Production) — Platform Website Event Internasional Kedokteran Anak (IDAI)</title>
+  <style>
+    :root {
+      --navy-900: #0b192c;
+      --navy-800: #0f233c;
+      --navy-700: #1a365d;
+      --gold-600: #b0861a;
+      --gold-500: #c59b27;
+      --gold-100: #fbf6e8;
+      --bg-page: #f6f5f2;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --border-light: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --info-bg: #eff6ff;
+      --info-text: #1e40af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* Header Banner */
+    .doc-header {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      color: #ffffff;
+      padding: 3rem 2rem 2.5rem;
+      border-bottom: 4px solid var(--gold-500);
+    }
+
+    .doc-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .doc-badge {
+      display: inline-block;
+      background: rgba(197, 155, 39, 0.2);
+      border: 1px solid var(--gold-500);
+      color: #f3d06b;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.78rem;
+      border-radius: 4px;
+      margin-bottom: 0.85rem;
+    }
+
+    .doc-header h1 {
+      font-size: 1.95rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.6rem;
+      line-height: 1.25;
+    }
+
+    .doc-header p.subtitle {
+      color: #cbd5e1;
+      font-size: 1.02rem;
+      max-width: 900px;
+      margin-bottom: 1.5rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .meta-item span.label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 0.15rem;
+    }
+
+    .meta-item span.val {
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: #ffffff;
+    }
+
+    /* Main Layout */
+    .layout-container {
+      max-width: 1320px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: sticky;
+      top: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 2px 8px rgba(15, 35, 60, 0.04);
+    }
+
+    .sidebar-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy-800);
+      padding-bottom: 0.65rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 2px solid var(--gold-500);
+    }
+
+    .sidebar ul {
+      list-style: none;
+    }
+
+    .sidebar li {
+      margin-bottom: 0.28rem;
+    }
+
+    .sidebar a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 0.38rem 0.6rem;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar a:hover {
+      background: var(--gold-100);
+      color: var(--navy-800);
+      font-weight: 600;
+    }
+
+    .sidebar .sub-nav {
+      margin-left: 0.75rem;
+      margin-top: 0.2rem;
+      margin-bottom: 0.35rem;
+      border-left: 2px solid var(--border-light);
+      padding-left: 0.45rem;
+    }
+
+    .sidebar .sub-nav a {
+      font-size: 0.8rem;
+      padding: 0.25rem 0.5rem;
+    }
+
+    /* Content Area */
+    .content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+      min-width: 0;
+    }
+
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 10px rgba(15, 35, 60, 0.04);
+    }
+
+    .section-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-600);
+      margin-bottom: 0.2rem;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--navy-800);
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid var(--gold-500);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--navy-700);
+      margin: 1.5rem 0 0.6rem;
+      padding-left: 0.65rem;
+      border-left: 3px solid var(--gold-500);
+    }
+
+    p {
+      margin-bottom: 0.85rem;
+    }
+
+    ul {
+      margin-left: 1.35rem;
+      margin-bottom: 1rem;
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    li strong {
+      color: var(--navy-800);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0.85rem 0 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--navy-800);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0.75rem 0.9rem;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    td:first-child {
+      font-weight: 700;
+      color: var(--navy-800);
+      white-space: nowrap;
+    }
+
+    /* Callout Box */
+    .callout {
+      background: var(--gold-100);
+      border-left: 4px solid var(--gold-500);
+      border-top: 1px solid #ead9a8;
+      border-right: 1px solid #ead9a8;
+      border-bottom: 1px solid #ead9a8;
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+      margin-top: 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      color: var(--navy-800);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    /* Footer */
+    .doc-footer {
+      max-width: 1320px;
+      margin: 0 auto 2.5rem;
+      padding: 0 1.5rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .layout-container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+      }
+      td:first-child {
+        white-space: normal;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 13px;
+      }
+      .sidebar {
+        display: none;
+      }
+      .layout-container {
+        grid-template-columns: 1fr;
+        margin: 0;
+        padding: 0;
+      }
+      section.card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <div class="doc-badge">Dokumen Proposal &amp; Spesifikasi Requirement • Revisi Final v2 (Strict Production)</div>
+      <h1>Platform Website Event Konferensi Internasional Kedokteran Anak (IDAI — Fokus Asia-Pasifik)</h1>
+      <p class="subtitle">
+        Diselaraskan dengan PRD v1.1 &amp; <strong>Strict Production Audit</strong>: Dukungan Dwibahasa (Indonesia &amp; Inggris) dengan Path Routing <code>/id/*</code> &amp; <code>/en/*</code> + <code>hreflang</code>, Skalabilitas 1.000–5.000 CCU (Region Singapore <code>sin1</code> + Edge CDN Caching), Keamanan Enterprise Ketat (Anti-IDOR, HttpOnly Cookie, Backend RBAC, TOTP RFC 6238, Fail-Fast Secrets), Integritas Skema PostgreSQL, serta Sertifikat Digital P2KB.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="label">Model Pengembangan</span>
+          <span class="val">Dedicated Custom Event Platform (Single Event Internasional)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Target Skala &amp; Kapasitas</span>
+          <span class="val">5.000+ Peserta • 1.000–5.000 CCU (Region Singapore <code>sin1</code>)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Dukungan Bahasa (i18n)</span>
+          <span class="val">Bilingual ID &amp; EN (Path <code>/id/*</code>, <code>/en/*</code>, <code>hreflang</code>, API &amp; Email)</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Arsitektur &amp; Tech Stack</span>
+          <span class="val">Vercel Edge + Serverless (<code>sin1</code>) + Neon PostgreSQL 16 + Upstash Redis + R2 + Resend</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Keamanan &amp; Kepatuhan Ketat</span>
+          <span class="val">HttpOnly Cookie, Backend RBAC, TOTP RFC 6238, Anti-IDOR, WAF/Turnstile, PCI-DSS SAQ-A, UU PDP &amp; GDPR</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout-container">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" aria-label="Daftar Isi Dokumen">
+      <div class="sidebar-title">Daftar Isi Dokumen</div>
+      <ul>
+        <li><a href="#sec-00">00. Ringkasan Eksekutif</a></li>
+        <li><a href="#sec-01">01. Latar Belakang</a></li>
+        <li><a href="#sec-02">02. Tujuan Pengadaan</a></li>
+        <li>
+          <a href="#sec-03">03. Ruang Lingkup &amp; Fitur</a>
+          <ul class="sub-nav">
+            <li><a href="#fitur-a">A. Portal Publik (9 Halaman)</a></li>
+            <li><a href="#fitur-b">B. Registrasi Peserta</a></li>
+            <li><a href="#fitur-c">C. Abstract Submission</a></li>
+            <li><a href="#fitur-d">D. Dual Payment Gateway</a></li>
+            <li><a href="#fitur-e">E. E-Ticket &amp; QR Check-in</a></li>
+            <li><a href="#fitur-f">F. Sertifikat Digital P2KB</a></li>
+            <li><a href="#fitur-g">G. Panel Admin &amp; Administrator</a></li>
+            <li><a href="#fitur-h">H. Sponsor &amp; Exhibition</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-04">04. Spesifikasi Teknis &amp; Keamanan</a></li>
+        <li><a href="#sec-05">05. Tahapan Pengembangan</a></li>
+        <li><a href="#sec-06">06. Ketentuan Pelaksanaan &amp; Garansi</a></li>
+      </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content-area">
+
+      <!-- Bagian 00 -->
+      <section id="sec-00" class="card">
+        <div class="section-eyebrow">Bagian 00</div>
+        <h2>Ringkasan Eksekutif</h2>
+        <p>
+          Dokumen ini mengajukan pembangunan platform website event berbasis <em>custom development</em> untuk penyelenggaraan konferensi, seminar, simposium, dan workshop kedokteran anak tingkat internasional (IDAI — Fokus Kawasan Asia-Pasifik). Platform dirancang untuk melayani peserta lokal maupun delegasi lintas negara secara dwibahasa (<strong>Bahasa Indonesia &amp; Bahasa Inggris</strong>), dengan ketahanan performa untuk menangani <strong>1.000 hingga 5.000 pengguna aktif bersamaan (Concurrent Users / CCU)</strong> serta kapasitas pengelolaan hingga 5.000+ peserta.
+        </p>
+        <p>
+          Seluruh siklus kegiatan—mulai dari portal informasi publik, registrasi multi-kategori, pembayaran multi-mata uang (IDR &amp; USD), <em>abstract submission</em> &amp; <em>peer-review</em>, penerbitan <em>e-ticket</em> otomatis, QR <em>check-in</em> anti-duplikat di lokasi, penerbitan sertifikat digital berbasis kehadiran (P2KB), manajemen sponsor, hingga panel Admin &amp; Administrator—terintegrasi dalam satu sistem yang aman, responsif, dan teruji.
+        </p>
+      </section>
+
+      <!-- Bagian 01 -->
+      <section id="sec-01" class="card">
+        <div class="section-eyebrow">Bagian 01</div>
+        <h2>Latar Belakang</h2>
+        <p>
+          Penyelenggaraan konferensi internasional, seminar, workshop, simposium, dan kegiatan Pendidikan Kedokteran Berkelanjutan (P2KB) di bidang kesehatan anak menuntut sistem informasi terintegrasi yang andal. Pengelolaan secara manual atau terpisah berpotensi menimbulkan kendala administrasi, kesalahan pencatatan peserta, keterlambatan verifikasi pembayaran lintas negara, hambatan dalam proses seleksi abstrak ilmiah, serta risiko keamanan data pribadi tenaga medis.
+        </p>
+        <p>
+          Karena acara ini diakses oleh dokter spesialis anak, peneliti medis, residen, dan sponsor dari berbagai negara di kawasan Asia-Pasifik secara serentak—terutama saat pembukaan registrasi (<em>early bird</em>), tenggat pengiriman abstrak, dan hari-H acara—diperlukan website event yang profesional, berlatensi rendah, mendukung Bahasa Indonesia dan Inggris di semua halaman, serta memiliki standar keamanan tingkat tinggi.
+        </p>
+      </section>
+
+      <!-- Bagian 02 -->
+      <section id="sec-02" class="card">
+        <div class="section-eyebrow">Bagian 02</div>
+        <h2>Tujuan Pengadaan</h2>
+        <ul>
+          <li><strong>Aksesibilitas Internasional &amp; Dwibahasa:</strong> Menyediakan portal informasi acara yang cepat di kawasan Asia-Pasifik dengan pilihan Bahasa Indonesia (ID) dan Bahasa Inggris (EN) di seluruh halaman serta konversi zona waktu otomatis.</li>
+          <li><strong>Otomatisasi Registrasi &amp; Pembayaran Lintas Negara:</strong> Mempermudah pendaftaran seminar dan workshop secara online yang terintegrasi dengan <em>dual payment gateway</em> (IDR &amp; USD) serta verifikasi transaksi otomatis.</li>
+          <li><strong>Manajemen Ilmiah Terstruktur:</strong> Memfasilitasi pengiriman, distribusi <em>double-blind</em>, dan penilaian abstrak ilmiah secara aman.</li>
+          <li><strong>Operasional Hari-H &amp; Sertifikat P2KB:</strong> Menyediakan <em>e-ticket</em> QR Code terenkripsi, validasi <em>check-in</em> anti-duplikat di bawah 100ms, serta penerbitan sertifikat digital otomatis berdasarkan catatan kehadiran.</li>
+          <li><strong>Tata Kelola Admin &amp; Pelaporan Akurat:</strong> Menyediakan panel Admin dan Administrator berbasis hak akses (RBAC), <em>audit trail</em>, manajemen sponsor, serta ekspor laporan lengkap ke format Excel (<code>.xlsx</code>).</li>
+          <li><strong>Keamanan &amp; Reputasi Penyelenggara:</strong> Melindungi data medis, transaksi finansial, dan karya ilmiah peserta sesuai standar keamanan enterprise (PCI-DSS, UU PDP, dan GDPR).</li>
+        </ul>
+      </section>
+
+      <!-- Bagian 03 -->
+      <section id="sec-03" class="card">
+        <div class="section-eyebrow">Bagian 03</div>
+        <h2>Ruang Lingkup dan Fitur Website</h2>
+
+        <h3 id="fitur-a">A. Portal Publik (9 Halaman Utama) &amp; Dukungan Dwibahasa (ID / EN)</h3>
+        <p>
+          Seluruh halaman publik menerapkan desain <strong>Mobile-First Responsive</strong> (desktop, tablet, dan smartphone) serta dilengkapi <strong>Global Language Switcher (ID | EN)</strong> pada bilah navigasi atas dan menu mobile yang mempertahankan halaman aktif saat pengguna berpindah bahasa.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Halaman Publik</th>
+                <th>Cakupan Konten &amp; Fungsionalitas Utama</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. Home / Beranda</td>
+                <td>Hero event, <em>real-time countdown timer</em>, CTA utama (<em>Register</em> &amp; <em>Submit Abstract</em>), highlight agenda ilmiah, <em>keynote speakers</em>, dan <em>tier</em> sponsor.</td>
+              </tr>
+              <tr>
+                <td>2. About Us</td>
+                <td>Latar belakang ilmiah, tujuan konferensi &amp; P2KB, profil penyelenggara (IDAI &amp; mitra), sambutan ketua panitia, dan struktur komite.</td>
+              </tr>
+              <tr>
+                <td>3. Scientific Program</td>
+                <td>Jadwal harian seminar, simposium, dan workshop dengan filter hari/ruangan/topik, konversi zona waktu otomatis (venue vs browser), serta unduh buku program PDF.</td>
+              </tr>
+              <tr>
+                <td>4. Speakers</td>
+                <td>Direktori profil pembicara, moderator, dan narasumber (foto teroptimasi, nama, gelar, institusi, negara, subspesialisasi, biografi ID/EN, dan topik presentasi).</td>
+              </tr>
+              <tr>
+                <td>5. Registration</td>
+                <td>Informasi biaya registrasi, ketentuan peserta, formulir pendaftaran multi-langkah, pilihan kategori &amp; workshop, serta integrasi pembayaran.</td>
+              </tr>
+              <tr>
+                <td>6. Abstract</td>
+                <td>Panduan penulisan (<em>Author Guidelines</em> ID/EN), template dokumen, portal unggah abstrak (PDF/DOCX), dan pelacakan status <em>review</em> real-time.</td>
+              </tr>
+              <tr>
+                <td>7. Sponsorship</td>
+                <td>Informasi paket sponsor (<em>Platinum, Gold, Silver, Bronze, Exhibitor</em>), penempatan logo, denah <em>exhibition &amp; booth</em>, unduh <em>prospectus</em>, dan formulir kerja sama.</td>
+              </tr>
+              <tr>
+                <td>8. Venue &amp; Accommodation</td>
+                <td>Alamat venue, peta interaktif, daftar hotel rekomendasi &amp; kode promo, transportasi bandara, serta panduan visa dan kota untuk delegasi internasional.</td>
+              </tr>
+              <tr>
+                <td>9. Contact Us</td>
+                <td>Kontak sekretariat resmi, jam layanan, tombol cepat WhatsApp, email, dan formulir pertanyaan (<em>inquiry form</em>) terlindungi Cloudflare Turnstile (anti-spam).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="fitur-b">B. Sistem Registrasi Peserta (Anti-IDOR &amp; Anti-Inventory Exhaustion)</h3>
+        <ul>
+          <li><strong>Formulir Pendaftaran Multi-Langkah &amp; Nomor Non-Sekuensial:</strong> Input nama lengkap &amp; gelar (untuk sertifikat), email, negara, institusi/RS, dan nomor kontak dengan validasi real-time (ID/EN). Nomor registrasi menggunakan format acak non-sekuensial (mis. <code>APPC26-XXXXXX</code>) untuk mencegah <em>enumeration</em>.</li>
+          <li><strong>Kategori Peserta, Workshop &amp; Otomasi Tarif UTC:</strong> Dukungan tipe delegasi (<em>International Delegate, Local Specialist, Resident/Nurse/Student</em>), pilihan paket seminar &amp; workshop tambahan, serta peralihan otomatis tarif <em>Early Bird → Regular</em> berdasarkan timestamp UTC (<code>earlyBirdEndsAt</code>).</li>
+          <li><strong>Pengendalian Kuota Atomik &amp; Hold TTL (24 Jam):</strong> Reservasi kuota dilakukan secara atomik di level database (<code>registeredCount &lt; quota</code>) dengan batas waktu tahan (<code>expiresAt</code> 24 jam) + cron otomatis yang membatalkan pesanan kedaluwarsa dan mengembalikan kuota guna mencegah <em>denial-of-inventory</em>.</li>
+          <li><strong>Proteksi Anti-IDOR pada Lookup Publik:</strong> Pencarian status pendaftaran &amp; unduh E-Ticket publik wajib memverifikasi <strong>2 faktor sekaligus (Nomor Registrasi DAN Email terdaftar yang cocok persis)</strong> sehingga PII dan QR Token peserta tidak dapat diakses pihak lain.</li>
+          <li><strong>Notifikasi Otomatis &amp; Consent UU PDP:</strong> Pencatatan persetujuan privasi (<code>consentVersion</code>, <code>consentTimestamp</code>) serta pengiriman email konfirmasi otomatis dalam bahasa pilihan peserta (ID/EN) melalui layanan email transaksional (Resend / AWS SES) dan pola <em>Notification Outbox</em>.</li>
+        </ul>
+
+        <h3 id="fitur-c">C. Sistem Abstract Submission &amp; Peer-Review</h3>
+        <ul>
+          <li><strong>Pengiriman &amp; Verifikasi Server-Side File:</strong> Unggah dokumen abstrak (PDF/DOCX, maks 10 MB) langsung ke <em>private object storage</em> (Cloudflare R2 / AWS S3) via Pre-signed PUT URL dengan batas <code>Content-Length</code>. Server memverifikasi header 16-byte pertama objek langsung dari R2/S3 (<code>Range: bytes=0-15</code>) + pemindaian malware sebelum status berkas dinyatakan <code>CLEAN</code>.</li>
+          <li><strong>Distribusi &amp; Dashboard Reviewer:</strong> Admin Komite Ilmiah menugaskan abstrak ke 2–3 reviewer via tabel relasi <code>AbstractAssignment</code> (mode <em>double-blind review</em>). Reviewer mengunduh naskah eksklusif melalui <em>Pre-signed GET URL</em> sementara (15 menit) yang wajib tercatat di <code>AuditLog</code>.</li>
+          <li><strong>Penilaian &amp; Notifikasi Dwibahasa:</strong> Pemberian skor terstruktur dan catatan komentar, pembaruan status (<code>Submitted</code>, <code>Under Review</code>, <code>Revision Required</code>, <code>Accepted</code>, <code>Rejected</code>), penyimpanan <code>preferredLocale</code> penulis, serta pengiriman email keputusan otomatis sesuai bahasa penulis (ID/EN).</li>
+        </ul>
+
+        <h3 id="fitur-d">D. Dual Payment Gateway &amp; Multi-Mata Uang (IDR / USD)</h3>
+        <ul>
+          <li><strong>Metode Pembayaran Lokal &amp; Internasional:</strong> Integrasi <em>dual payment gateway</em> — Xendit/Midtrans untuk peserta lokal &amp; regional (Virtual Account, QRIS, e-wallet) serta Stripe/kartu kredit internasional untuk peserta luar negeri dalam mata uang USD.</li>
+          <li><strong>Verifikasi Otomatis &amp; Idempotent:</strong> Pembaruan status transaksi menjadi <code>PAID</code> melalui <em>callback/webhook payment gateway</em> dengan verifikasi kriptografis HMAC-SHA256, <em>IP Whitelisting</em>, dan <em>idempotency key</em> guna mencegah pemrosesan ganda.</li>
+          <li><strong>Penanganan Pembayaran Gagal / Expired:</strong> Status registrasi tetap bertahan di <code>PENDING_PAYMENT</code> tanpa menghapus data peserta. Sistem otomatis mengirim email berisi tautan <em>Retry Payment</em> agar peserta dapat membayar ulang tanpa mengisi formulir dari awal.</li>
+          <li><strong>Riwayat Transaksi &amp; Invoice:</strong> Peserta memperoleh riwayat transaksi serta file PDF Invoice &amp; bukti pembayaran otomatis (sesuai bahasa pilihan).</li>
+        </ul>
+
+        <h3 id="fitur-e">E. E-Ticket Boarding-Pass &amp; QR Check-in Anti-Duplikat</h3>
+        <ul>
+          <li><strong>Penerbitan E-Ticket Resmi (1 Halaman A4) &amp; Key Rotation:</strong> Setelah status terverifikasi <code>PAID</code>, sistem menerbitkan E-Ticket berformat <em>boarding-pass</em> 2 kolom (cetak bersih 1 halaman A4 dengan <code>print-color-adjust: exact</code>) berisi QR Code bertanda tangan kriptografis <strong>HMAC-SHA256</strong>. Kunci <code>TICKET_HMAC_SECRET</code> wajib <em>fail-fast</em> di produksi serta mendukung <code>TICKET_HMAC_SECRET_PREVIOUS</code> untuk rotasi kunci tanpa membatalkan tiket lama, dengan <code>qrTokenHash</code> (SHA-256) tersimpan untuk lookup aman.</li>
+          <li><strong>Pemindaian QR Kamera Browser (<code>html5-qrcode</code>):</strong> Petugas lapangan (<em>Check-in Officer</em>) memindai QR Code peserta langsung menggunakan kamera belakang HP/tablet melalui halaman web scanner tanpa instalasi aplikasi tambahan, lengkap dengan <em>cooldown</em> anti-spam.</li>
+          <li><strong>Validasi Anti-Check-in Ganda (&lt;100ms):</strong> Menggunakan kunci atomik di level database (<code>WHERE checkedInAt IS NULL</code>) dan/atau Upstash Redis sehingga satu tiket tidak dapat dipindai dua kali secara bersamaan pada gerbang berbeda. Layar menampilkan status <strong>VALID (Hijau)</strong> atau <strong>DUPLIKAT beserta jam &amp; nama petugas pemindai pertama (Merah)</strong>.</li>
+          <li><strong>Mode Cadangan Offline Terenkripsi (Disaster Recovery Venue):</strong> Dukungan <em>manual check-in</em> serta <em>encrypted check-in roster</em> (WebCrypto AES-GCM pada <code>IndexedDB</code> tablet panitia) agar validasi gerbang tetap berjalan saat koneksi internet venue terputus.</li>
+        </ul>
+
+        <h3 id="fitur-f">F. Sertifikat Digital Otomatis (Dukungan P2KB)</h3>
+        <ul>
+          <li><strong>Template Sesuai Penyelenggara:</strong> Pembuatan sertifikat digital otomatis dalam format PDF resolusi tinggi mengikuti desain resmi penyelenggara (IDAI) lengkap dengan penempatan tanda tangan/stempel digital dan nomor SKP/P2KB.</li>
+          <li><strong>Data Personal &amp; Nomor Unik:</strong> Mencantumkan nama lengkap beserta gelar, institusi, peran (Peserta / Pembicara / Moderator / Presenter Abstrak), serta nomor sertifikat unik yang dilengkapi QR Code verifikasi keaslian.</li>
+          <li><strong>Aturan Penerbitan Berbasis Kehadiran:</strong> Pengunduhan sertifikat PDF di portal peserta hanya terbuka secara otomatis apabila status kehadiran (QR <em>Check-in</em>) peserta telah memenuhi ketentuan minimal kehadiran yang ditetapkan panitia, dengan opsi <em>override</em> terbatas oleh Super Administrator.</li>
+        </ul>
+
+        <h3 id="fitur-g">G. Panel Admin &amp; Administrator (Multi-User RBAC Backend + TOTP RFC 6238)</h3>
+        <p>
+          Panel pengelolaan <em>back-office</em> dilindungi sesi <strong><code>HttpOnly; Secure; SameSite=Strict</code> cookie</strong>, tabel multi-akun <code>StaffUser</code> (bukan akun tunggal), penegakan <strong>middleware RBAC di backend (<code>requireRole</code>)</strong> pada setiap endpoint API (anti-BFLA OWASP API5), wajib <strong>MFA TOTP 30-detik standar RFC 6238</strong> (Google Authenticator / Authy), <em>brute-force lockout</em> (5x gagal → kunci 15 menit), dan dukungan penuh ID/EN untuk 5 peran internal:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Peran Internal</th>
+                <th>Cakupan Modul &amp; Hak Akses di Panel Admin / Administrator</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Super Administrator</td>
+                <td>Kontrol penuh seluruh sistem, manajemen akun internal &amp; matriks RBAC, penegakan MFA/2FA, konfigurasi <em>payment gateway</em>, inspeksi <em>Audit Trail Logs</em> (<em>append-only</em>), serta revalidasi cache manual.</td>
+              </tr>
+              <tr>
+                <td>Event Admin</td>
+                <td>CMS konten bilingual (tab editor Bahasa Indonesia &amp; Inggris) untuk jadwal program, pembicara, About Us, sponsor, booth, venue; pengelolaan inbox Contact Us; pencarian peserta; dan tombol <em>Resend E-Ticket</em>.</td>
+              </tr>
+              <tr>
+                <td>Finance Officer</td>
+                <td>Monitoring jumlah pendaftar &amp; transaksi <em>payment gateway</em> (IDR &amp; USD), inspeksi log webhook, fitur <em>Manual Payment Verification</em> (wajib bukti transfer &amp; catatan audit), serta ekspor laporan keuangan ke Excel (<code>.xlsx</code>).</td>
+              </tr>
+              <tr>
+                <td>Komite Ilmiah &amp; Reviewer</td>
+                <td>Pengelompokan kategori abstrak, distribusi naskah ke reviewer (<em>double-blind</em>), halaman penilaian skor &amp; komentar, unduh naskah via <em>Pre-signed URL</em>, dan publikasi keputusan hasil seleksi.</td>
+              </tr>
+              <tr>
+                <td>Check-in Officer</td>
+                <td>Akses eksklusif ke halaman pemindai QR Code kamera browser, monitoring rekap kehadiran real-time, dan fitur <em>check-in</em> manual di lokasi acara.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Pelaporan &amp; Ekspor Excel (<code>.xlsx</code>):</strong> Admin dan Finance dapat mengunduh rekap database peserta, laporan transaksi pembayaran (IDR/USD), daftar abstrak beserta skor review, serta rekap kehadiran <em>check-in</em> dan status sertifikat ke format Excel (<code>.xlsx</code>).</li>
+        </ul>
+
+        <h3 id="fitur-h">H. Sponsor &amp; Exhibition Management</h3>
+        <ul>
+          <li><strong>Paket Sponsorship Lengkap:</strong> Pengelolaan paket kemitraan <em>Platinum, Gold, Silver, Bronze</em>, dan <em>Exhibitor</em> beserta rincian manfaat masing-masing tier.</li>
+          <li><strong>Penempatan Logo &amp; Informasi Booth:</strong> Pengaturan urutan dan ukuran penempatan logo sponsor di halaman publik, denah/informasi booth pameran, unduh <em>Sponsorship Prospectus</em>, serta pencatatan formulir minat kerja sama sponsor.</li>
+        </ul>
+      </section>
+
+      <!-- Bagian 04 -->
+      <section id="sec-04" class="card">
+        <div class="section-eyebrow">Bagian 04</div>
+        <h2>Spesifikasi Teknis, Skalabilitas, Skema DB &amp; Standar Keamanan Ketat</h2>
+        <p>
+          Untuk menjamin ketahanan pada lonjakan <strong>1.000 hingga 5.000 pengguna bersamaan (CCU)</strong> serta memenuhi standar audit keamanan ketat (<em>Strict Production Audit</em>), sistem menerapkan ketentuan non-negotiable berikut:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Domain / Komponen</th>
+                <th>Spesifikasi Teknis &amp; Requirement Ketat (Wajib)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Frontend, Routing &amp; i18n</td>
+                <td>React + TypeScript + Tailwind CSS dengan <strong>History API Path Routing bersih (<code>/id/*</code> &amp; <code>/en/*</code>)</strong>, tag dinamis <code>&lt;link rel="alternate" hreflang="id|en|x-default"&gt;</code>, <strong>Route-Level Code Splitting (<code>React.lazy()</code>)</strong> agar modul berat Admin/QR Scanner tidak membebani pengunjung publik, serta lokalisasi pesan error API &amp; email sesuai <code>preferredLocale</code>.</td>
+              </tr>
+              <tr>
+                <td>Compute &amp; Edge Caching (5.000 CCU)</td>
+                <td>Vercel Serverless Functions wajib dikunci pada <strong>Region Singapore (<code>sin1</code>)</strong> agar satu region dengan database (latensi check-in &lt; 100ms). Seluruh endpoint baca publik wajib memasang header <code>Cache-Control: public, s-maxage=60, stale-while-revalidate=300</code> agar 85–90% trafik ditahan di Edge CDN.</td>
+              </tr>
+              <tr>
+                <td>Database PostgreSQL &amp; Integritas Skema</td>
+                <td>Neon PostgreSQL 16+ (Region Singapore) dengan <strong>PgBouncer Transaction Pooler (<code>-pooler</code>)</strong> untuk runtime dan <code>DIRECT_URL</code> untuk migrasi Prisma. Wajib: agregasi KPI di SQL (<code>aggregate</code>/<code>groupBy</code>) + cursor pagination (<code>take</code>), <strong>PostgreSQL native <code>enum</code></strong>, tipe <code>BigInt</code>/<code>Decimal</code> untuk nominal keuangan, tabel relasi normalisasi (<code>RegistrationWorkshop</code>, <code>AbstractAssignment</code>), <code>@@unique([gateway, externalRef])</code> pada <code>Payment</code>, raw <code>WebhookLog.payload (JSONB)</code>, <code>AuditLog</code> dengan <code>oldValues</code>/<code>newValues</code> + trigger Postgres <em>append-only</em>, composite index <code>(status, createdAt)</code> &amp; <code>(status, expiresAt)</code>, serta tabel master CMS (<code>Speaker</code>, <code>ScientificSession</code>, <code>SponsorTier</code>, <code>ExhibitionBooth</code>).</td>
+              </tr>
+              <tr>
+                <td>Rate Limit, Storage &amp; Email Async</td>
+                <td><strong>Upstash Redis REST</strong> (pipeline atomik <code>INCR</code> + <code>EXPIRE NX</code>) untuk <em>distributed rate limiting</em> di seluruh instance serverless; <strong>Cloudflare R2 / AWS S3</strong> private bucket (Pre-signed PUT 5m &amp; GET 15m + verifikasi header 16-byte server-side); <strong>Resend</strong> + pola <em>Notification Outbox</em> dengan retry eksponensial.</td>
+              </tr>
+              <tr>
+                <td>Autentikasi, RBAC &amp; Anti-IDOR</td>
+                <td>Sesi Admin eksklusif di <strong><code>HttpOnly; Secure; SameSite=Strict</code> cookie</strong> (nol token di <code>localStorage</code>), tabel multi-akun <code>StaffUser</code> + middleware backend <code>requireRole(...)</code>, <strong>TOTP RFC 6238</strong> (secret terenkripsi AES-256-GCM) + <em>lockout</em> 15 menit setelah 5 gagal login, <code>TICKET_HMAC_SECRET</code> <em>fail-fast</em> di produksi, dan <strong>lookup tiket publik wajib 2-faktor (<code>registrationNumber</code> + <code>email</code>)</strong>.</td>
+              </tr>
+              <tr>
+                <td>Perimeter, Security Headers &amp; Privasi</td>
+                <td>Cloudflare WAF (OWASP CRS) + <strong>verifikasi server-side Cloudflare Turnstile (<code>siteverify</code>)</strong> pada registrasi/abstrak/kontak, header <code>Strict-Transport-Security</code> (HSTS), CSP, <code>X-Frame-Options: DENY</code>, <code>Cache-Control: no-store</code> di <code>/api/admin/*</code>, validasi <code>zod.strict()</code>, PII masking di log, serta kepatuhan PCI-DSS SAQ-A, UU PDP No. 27/2022, dan GDPR (ekspor/anonimisasi data).</td>
+              </tr>
+              <tr>
+                <td>Backup &amp; Disaster Recovery</td>
+                <td>Neon Point-in-Time Recovery (RPO &le; 15 menit, RTO &le; 1 jam) ditambah <strong>backup <code>pg_dump</code> terenkripsi harian independen ke bucket R2 terpisah</strong>, serta mode cadangan check-in offline terenkripsi (<code>IndexedDB</code> WebCrypto AES-GCM) di perangkat panitia.</td>
+              </tr>
+              <tr>
+                <td>Standar Pengujian Pra-Rilis</td>
+                <td><em>Load &amp; Stress Testing</em> menggunakan k6 (1.000–5.000 CCU, error rate &lt; 0,1%), Payment Sandbox &amp; Chaos Testing, Penetration Testing (OWASP Top 10 &amp; API Top 10 — khusus uji IDOR, BFLA RBAC, &amp; manipulasi QR), serta QA Bilingual (ID/EN) &amp; Cross-Device kamera QR (iOS Safari &amp; Android Chrome).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bagian 05 -->
+      <section id="sec-05" class="card">
+        <div class="section-eyebrow">Bagian 05</div>
+        <h2>Tahapan Pengembangan &amp; Hardening Produksi</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fase / Sprint</th>
+                <th>Deliverables Portal Publik, Infrastruktur &amp; API</th>
+                <th>Deliverables Panel Admin, Keamanan &amp; Operasional</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Fase 1: Foundation, Database &amp; Cloud Deploy</td>
+                <td>Setup Neon PostgreSQL 16 (<code>DATABASE_URL</code> pooler + <code>DIRECT_URL</code>), Prisma ORM, deployment Vercel Serverless (<code>sin1</code>), endpoint <code>/api/health</code>, dan fondasi bilingual ID/EN.</td>
+                <td>Migrasi seluruh API dari in-memory ke transaksi PostgreSQL atomik (kuota registrasi &amp; check-in anti-duplikat) dan arsitektur sesi admin persisten.</td>
+              </tr>
+              <tr>
+                <td>Fase 2: Media, Storage, Email &amp; Scanner A6</td>
+                <td>Integrasi Cloudflare R2 / S3 (Pre-signed PUT/GET), Resend email transaksional, Upstash Redis distributed rate limiting, serta layout cetak E-Ticket <em>boarding-pass</em> 1 halaman A4.</td>
+                <td>Kamera QR Scanner browser (<code>html5-qrcode</code>) di Admin Check-in A6, tombol unduh naskah Pre-signed 15 menit di A5, serta integrasi siap-pakai Midtrans (IDR) &amp; Stripe (USD).</td>
+              </tr>
+              <tr>
+                <td>Sprint Hardening P0: Keamanan &amp; Performa Inti</td>
+                <td>Region pinning <code>sin1</code>, Edge CDN <code>Cache-Control</code> pada endpoint publik, <code>React.lazy()</code> code-splitting, path routing <code>/id/*</code> &amp; <code>/en/*</code> + <code>hreflang</code>, nomor registrasi non-sekuensial, dan proteksi anti-IDOR 2-faktor pada lookup tiket.</td>
+                <td>Cookie <code>HttpOnly; Secure; SameSite=Strict</code>, tabel <code>StaffUser</code> + middleware RBAC backend (<code>requireRole</code>), TOTP RFC 6238 + lockout 5x gagal, fail-fast <code>TICKET_HMAC_SECRET</code>, HSTS, dan agregasi SQL di dashboard admin.</td>
+              </tr>
+              <tr>
+                <td>Sprint Hardening P1: Skema DB, Turnstile &amp; P2KB</td>
+                <td>Normalisasi relasi DB, native <code>enum</code>, <code>BigInt</code> nominal, verifikasi server-side Cloudflare Turnstile &amp; 16-byte header objek R2, lokalisasi penuh error API/email ID/EN, cron TTL kuota 24 jam, serta modul Sertifikat Digital PDF P2KB.</td>
+                <td>Trigger Postgres <em>append-only</em> pada <code>AuditLog</code>, CMS dinamis tabel <code>Speaker</code>/<code>ScientificSession</code>/<code>ExhibitionBooth</code>, export Excel (<code>.xlsx</code>), dan prosedur kepatuhan UU PDP (ekspor/anonimisasi data).</td>
+              </tr>
+              <tr>
+                <td>Sprint Hardening P2: Offline DR, Load Test &amp; Go-Live</td>
+                <td>Eksekusi Load Test k6 (1.000–5.000 CCU), backup <code>pg_dump</code> terenkripsi lintas-provider ke R2, Penetration Testing OWASP API Top 10, dan peluncuran produksi.</td>
+                <td>Mode <em>Encrypted Offline Check-in</em> (<code>IndexedDB</code>), UAT operasional panitia lintas perangkat (iOS/Android), pelatihan panitia, dan serah terima panduan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bagian 06 -->
+      <section id="sec-06" class="card">
+        <div class="section-eyebrow">Bagian 06</div>
+        <h2>Ketentuan Pelaksanaan &amp; Garansi</h2>
+        <ul>
+          <li><strong>Kesepakatan Ruang Lingkup:</strong> Pembangunan website dilaksanakan mengacu penuh pada ruang lingkup fungsional, arsitektur keamanan, dan target performa (1.000–5.000 CCU) yang telah disepakati dalam dokumen ini dan PRD v1.1.</li>
+          <li><strong>Identitas Visual &amp; Materi Konten:</strong> Desain dan identitas visual mengikuti panduan resmi penyelenggara (IDAI). Penyelenggara menyediakan materi konten dwibahasa (Indonesia &amp; Inggris), logo acara &amp; sponsor, data narasumber, template desain sertifikat P2KB, serta ketentuan tarif registrasi.</li>
+          <li><strong>Integrasi Layanan Pihak Ketiga:</strong> Aktivasi akun produksi untuk Payment Gateway (Xendit/Midtrans dan Stripe), Cloudflare, AWS SES, serta infrastruktur cloud dilakukan mengikuti persyaratan legal dan teknis masing-masing penyedia layanan.</li>
+          <li><strong>Pengujian &amp; Persetujuan Akhir (UAT):</strong> Publikasi resmi ke lingkungan produksi dilakukan setelah seluruh skenario User Acceptance Testing (UAT), uji transaksi sandbox, uji beban (<em>load test</em> 5.000 CCU), dan uji keamanan dinyatakan lulus dan disetujui penyelenggara.</li>
+          <li><strong>Garansi &amp; Pemeliharaan Pasca-Rilis:</strong> Diberikan garansi perbaikan bug (<em>bug fixing warranty</em>) selama <strong>90 hari kalender</strong> setelah tanggal berita acara serah terima pekerjaan.</li>
+          <li><strong>Pekerjaan Tambahan (Change Request):</strong> Pengembangan fitur atau perubahan arsitektur di luar ruang lingkup yang tercantum pada dokumen ini akan dihitung sebagai pekerjaan tambahan berdasarkan kesepakatan tertulis kedua belah pihak.</li>
+        </ul>
+
+        <div class="callout">
+          <span class="callout-title">Catatan Penyelarasan Dokumen (Revisi v2 — Strict Production):</span>
+          Dokumen ini telah diselaraskan penuh dengan PRD v1.1 dan hasil <strong>Strict Production Audit (<code>strict_production_audit.html</code>)</strong>: mengadopsi arsitektur produksi Vercel Serverless (<code>sin1</code>) + Edge CDN + Neon PostgreSQL 16 + Upstash Redis + Cloudflare R2 + Resend, menutup seluruh celah keamanan kritikal (Anti-IDOR 2-faktor, <code>HttpOnly</code> cookie, multi-user <code>StaffUser</code> + backend RBAC <code>requireRole</code>, TOTP RFC 6238 + lockout, fail-fast <code>TICKET_HMAC_SECRET</code>, nomor registrasi non-sekuensial, Quota Hold TTL 24 jam, path routing <code>/id/*</code> &amp; <code>/en/*</code> + <code>hreflang</code>, code-splitting <code>React.lazy()</code>), serta mempertahankan modul Sertifikat Digital P2KB, Sponsor Bronze, Export Excel, dan Garansi 90 Hari.
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="doc-footer">
+    Dokumen Proposal &amp; Spesifikasi Requirement (Revisi Final v2) • Diselaraskan dengan PRD v1.1 &amp; Strict Production Audit (Bilingual ID/EN • 5.000 CCU)
+  </footer>
+
+</body>
+</html>

@@ -124,6 +124,8 @@ export function mapRegistration(row: RegistrationWithRelations): RegistrationRec
     preferredLocale: row.preferredLocale as Locale,
     status: row.status as RegistrationStatus,
     consentAccepted: row.consentAccepted,
+    certificateNumber: row.certificateNumber ?? null,
+    certificateOverride: row.certificateOverride,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ticket: row.ticket ? mapTicket(row.ticket) : null,

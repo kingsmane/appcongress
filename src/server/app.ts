@@ -90,6 +90,15 @@ function generateNonSequentialRegNumber(): string {
   return `APPC26-${suffix}`;
 }
 
+function generateCertificateNumber(): string {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += alphabet[crypto.randomInt(0, alphabet.length)];
+  }
+  return `CERT-APPC26-${suffix}`;
+}
+
 function hashSecret(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString('hex');
 }
@@ -922,6 +931,37 @@ export function createApiApp(): Express {
     }),
   );
 
+  // Public P2KB Digital Certificate Authenticity Verification (No private email/phone exposed)
+  app.get(
+    '/api/certificates/verify/:certNumber',
+    rateLimit(30, 60_000),
+    asyncHandler(async (req, res) => {
+      const certNumber = String(req.params.certNumber || '').trim();
+      const reg = await prisma.registration.findFirst({
+        where: { certificateNumber: { equals: certNumber, mode: 'insensitive' } },
+        include: { category: true, ticket: true },
+      });
+      if (!reg || reg.status !== 'PAID' || (!reg.ticket?.checkedInAt && !reg.certificateOverride)) {
+        return res.status(404).json({
+          valid: false,
+          error: 'Certificate number not found or delegate has not met attendance requirements.',
+        });
+      }
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      return res.json({
+        valid: true,
+        certificateNumber: reg.certificateNumber,
+        delegateName: `${reg.titlePrefix} ${reg.fullName}${reg.titleSuffix ? `, ${reg.titleSuffix}` : ''}`.trim(),
+        institution: reg.institution,
+        countryName: reg.countryName,
+        category: { en: reg.category.nameEn, id: reg.category.nameId },
+        accreditation: '24 SKP Kemenkes / P2KB IDAI · 19th Asia-Pacific Pediatric Congress (APPC 2026)',
+        attendedAt: reg.ticket?.checkedInAt?.toISOString() ?? null,
+        issuedViaOverride: reg.certificateOverride,
+      });
+    }),
+  );
+
   app.get(
     '/api/abstracts/public-tracker',
     asyncHandler(async (req, res) => {
@@ -1557,6 +1597,45 @@ export function createApiApp(): Express {
     }),
   );
 
+  app.post(
+    '/api/admin/registrations/:regNumber/certificate-override',
+    requireAdminAuth,
+    requireRole(['SUPER_ADMIN']),
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const regNumber = String(req.params.regNumber);
+      const existing = await prisma.registration.findUnique({
+        where: { registrationNumber: regNumber },
+        include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+      });
+      if (!existing || existing.status !== 'PAID') {
+        return res.status(404).json({ error: 'Paid registration not found.' });
+      }
+      const nextOverride = !existing.certificateOverride;
+      const certNum = existing.certificateNumber || (nextOverride ? generateCertificateNumber() : null);
+
+      const updated = await prisma.registration.update({
+        where: { id: existing.id },
+        data: {
+          certificateOverride: nextOverride,
+          ...(certNum ? { certificateNumber: certNum } : {}),
+        },
+        include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+      });
+
+      await appendAudit(
+        req.adminSession?.actor || 'Super Admin',
+        'SUPER_ADMIN',
+        'CERTIFICATE_P2KB_OVERRIDE',
+        'registration',
+        existing.registrationNumber,
+        `P2KB Certificate override set to ${nextOverride ? 'ENABLED' : 'DISABLED'} (${certNum || 'no cert'}).`,
+        req,
+      );
+
+      return res.json({ registration: mapRegistration(updated) });
+    }),
+  );
+
   app.get(
     '/api/admin/abstracts/:abstractCode/download',
     requireAdminAuth,
@@ -1811,13 +1890,22 @@ export function createApiApp(): Express {
         });
       }
 
+      // Auto-issue unique P2KB certificate number upon verified attendance
+      const certNumber = reg.certificateNumber || generateCertificateNumber();
+      if (!reg.certificateNumber) {
+        await prisma.registration.update({
+          where: { id: reg.id },
+          data: { certificateNumber: certNumber },
+        });
+      }
+
       await appendAudit(
         parsed.data.officerName,
         'CHECKIN_OFFICER',
         'QR_CHECKIN_VALIDATED',
         'e_ticket',
         reg.registrationNumber,
-        `Atomic check-in validated for ${reg.fullName} (${reg.countryName}).`,
+        `Atomic check-in validated for ${reg.fullName} (${reg.countryName}). P2KB Certificate ${certNumber} unlocked.`,
         req,
       );
 
@@ -1828,6 +1916,7 @@ export function createApiApp(): Express {
         countryName: reg.countryName,
         categoryName: { en: reg.category.nameEn, id: reg.category.nameId },
         registrationNumber: reg.registrationNumber,
+        certificateNumber: certNumber,
         checkedInAt: now.toISOString(),
         latencyMs: Math.max(2, Date.now() - startMs),
       });

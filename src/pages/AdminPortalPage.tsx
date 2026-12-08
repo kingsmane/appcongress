@@ -1,8 +1,10 @@
 import {
   AlertTriangle,
+  Award,
   BarChart3,
   CheckCircle2,
   CreditCard,
+  Download,
   EyeOff,
   FileText,
   Globe,
@@ -12,9 +14,16 @@ import {
   RefreshCw,
   Send,
   Shield,
+  UserPlus,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ScannableQrSvg } from '../components/EditorialVisuals';
 import { QrCameraScanner } from '../components/QrCameraScanner';
+import {
+  exportAbstractsExcel,
+  exportAttendanceExcel,
+  exportFinanceAndRegistrationsExcel,
+} from '../utils/excelExport';
 import type {
   AbstractRecord,
   AdminDashboardAnalytics,
@@ -95,6 +104,12 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
 
   const [qrInput, setQrInput] = useState('');
   const [manualRegInput, setManualRegInput] = useState('');
+  const [staffList, setStaffList] = useState<Array<{ id: string; name: string; email: string; role: string; isActive: boolean; createdAt: string }>>([]);
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffRole, setStaffRole] = useState<AdminRole>('EVENT_ADMIN');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [newStaffEnrollment, setNewStaffEnrollment] = useState<{ name: string; email: string; role: string; totpSecret: string; otpAuthUri: string } | null>(null);
   const [checkinResult, setCheckinResult] = useState<{
     result: 'VALID' | 'DUPLICATE' | 'INVALID';
     message?: string;
@@ -147,6 +162,13 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
       const data: OverviewPayload = await res.json();
       setOverview(data);
       setCmsDraft(data.cms);
+
+      // Load staff roster if authorized (SUPER_ADMIN)
+      const staffRes = await fetch('/api/admin/staff', { credentials: 'include', headers });
+      if (staffRes.ok) {
+        const staffJson = await staffRes.json();
+        if (Array.isArray(staffJson.staff)) setStaffList(staffJson.staff);
+      }
     } finally {
       setLoadingOverview(false);
     }
@@ -320,6 +342,62 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
       showToast(isId ? 'Inquiry ditandai sudah dibalas.' : 'Inquiry marked as replied.');
       loadOverview(token);
     }
+  }
+
+  async function handleCreateStaff(e: FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    const res = await fetch('/api/admin/staff', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        name: staffName,
+        email: staffEmail,
+        role: staffRole,
+        password: staffPassword,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      showToast(json.error || 'Failed to create staff account.');
+      return;
+    }
+    setNewStaffEnrollment({
+      name: json.staff.name,
+      email: json.staff.email,
+      role: json.staff.role,
+      totpSecret: json.totpSecret,
+      otpAuthUri: json.otpAuthUri,
+    });
+    setStaffName('');
+    setStaffEmail('');
+    setStaffPassword('');
+    showToast(isId ? `Akun staf ${json.staff.email} berhasil dibuat.` : `Staff account ${json.staff.email} created.`);
+    loadOverview(token);
+  }
+
+  async function handleToggleCertificateOverride(regNumber: string) {
+    if (!token) return;
+    const res = await fetch(`/api/admin/registrations/${regNumber}/certificate-override`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      showToast(json.error || 'Failed to update certificate override.');
+      return;
+    }
+    showToast(
+      isId
+        ? `Status override Sertifikat P2KB untuk ${regNumber} diperbarui.`
+        : `P2KB Certificate override updated for ${regNumber}.`,
+    );
+    loadOverview(token);
   }
 
   async function handleDownloadAbstract(abstractCode: string) {
@@ -739,6 +817,133 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                 </table>
               </div>
 
+              {/* Staff User Management + RFC 6238 TOTP QR Enrollment (SUPER_ADMIN) */}
+              <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[#1B1550]">
+                      {isId ? 'Manajemen Akun Staf Internal & Enrollment TOTP' : 'Internal Staff Accounts & TOTP MFA Enrollment'}
+                    </h2>
+                    <p className="text-xs text-[#332E4D]">
+                      {isId
+                        ? 'Setiap staf memiliki kredensial terpisah dengan hak akses RBAC backend dan kode TOTP RFC 6238 (Google Authenticator / Authy).'
+                        : 'Each staff account has backend-enforced RBAC permissions and an RFC 6238 TOTP authenticator secret.'}
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleCreateStaff} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-[#F7F7FD] border border-[#D8D4EB] rounded-[5px] p-4">
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1">{isId ? 'Nama Staf' : 'Staff Name'}</label>
+                    <input
+                      required
+                      value={staffName}
+                      onChange={(e) => setStaffName(e.target.value)}
+                      placeholder="dr. Andi Wijaya"
+                      className="w-full rounded-[5px] border border-[#D8D4EB] bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1">Email</label>
+                    <input
+                      type="email"
+                      required
+                      value={staffEmail}
+                      onChange={(e) => setStaffEmail(e.target.value)}
+                      placeholder="finance@appc2026.org"
+                      className="w-full rounded-[5px] border border-[#D8D4EB] bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1">Role RBAC</label>
+                    <select
+                      value={staffRole}
+                      onChange={(e) => setStaffRole(e.target.value as AdminRole)}
+                      className="w-full rounded-[5px] border border-[#D8D4EB] bg-white px-2.5 py-2 text-xs"
+                    >
+                      <option value="EVENT_ADMIN">EVENT_ADMIN</option>
+                      <option value="FINANCE_OFFICER">FINANCE_OFFICER</option>
+                      <option value="SCIENTIFIC_REVIEWER">SCIENTIFIC_REVIEWER</option>
+                      <option value="CHECKIN_OFFICER">CHECKIN_OFFICER</option>
+                      <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-[#1B1550] mb-1">Password (≥10)</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={10}
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      className="w-full rounded-[5px] border border-[#D8D4EB] bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <button
+                      type="submit"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-[5px] bg-[#1B1550] px-3 py-2 text-xs font-semibold text-white hover:bg-[#302072] cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>{isId ? 'Tambah Staf' : 'Add Staff'}</span>
+                    </button>
+                  </div>
+                </form>
+
+                {newStaffEnrollment && (
+                  <div className="rounded-[6px] border border-emerald-300 bg-emerald-50 p-5 flex flex-col sm:flex-row items-center gap-6">
+                    <div className="rounded-[5px] bg-white p-2 border border-emerald-200 shrink-0">
+                      <ScannableQrSvg value={newStaffEnrollment.otpAuthUri} size={132} />
+                    </div>
+                    <div className="space-y-1.5 text-xs text-emerald-950">
+                      <div className="font-bold text-sm">
+                        {isId ? 'Pindai QR TOTP di Google Authenticator / Authy:' : 'Scan TOTP QR in Google Authenticator / Authy:'}
+                      </div>
+                      <div>
+                        <strong>{newStaffEnrollment.name}</strong> ({newStaffEnrollment.email}) · <code>{newStaffEnrollment.role}</code>
+                      </div>
+                      <div className="font-mono bg-white border border-emerald-200 rounded px-2.5 py-1.5 inline-block">
+                        Secret: {newStaffEnrollment.totpSecret}
+                      </div>
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setNewStaffEnrollment(null)}
+                          className="underline font-semibold cursor-pointer mt-1"
+                        >
+                          {isId ? 'Tutup (Saya sudah menyimpan secret)' : 'Dismiss (Secret saved)'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {staffList.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E4E1F2] text-[#332E4D]">
+                          <th className="py-2 pr-3">Name</th>
+                          <th className="py-2 px-3">Email</th>
+                          <th className="py-2 px-3">Role</th>
+                          <th className="py-2 pl-3">Created</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E4E1F2]">
+                        {staffList.map((s) => (
+                          <tr key={s.id}>
+                            <td className="py-2.5 pr-3 font-semibold text-[#1B1550]">{s.name}</td>
+                            <td className="py-2.5 px-3 font-mono text-[#332E4D]">{s.email}</td>
+                            <td className="py-2.5 px-3 font-mono font-semibold text-[#302072]">{s.role}</td>
+                            <td className="py-2.5 pl-3 text-[#332E4D]">{formatDateTime(s.createdAt, locale)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
               <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 space-y-4 overflow-x-auto">
                 <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                   {isId ? 'Audit Trail Logs (Append-Only)' : 'Append-Only Audit Trail Logs'}
@@ -927,12 +1132,22 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                   <h2 className="font-display text-2xl font-bold text-[#1B1550]">
                     {isId ? 'Kontrol Registrasi & Verifikasi Pembayaran' : 'Registrations & Payment Reconciliation'}
                   </h2>
-                  <input
-                    value={regSearch}
-                    onChange={(e) => setRegSearch(e.target.value)}
-                    placeholder={isId ? 'Cari kode / nama / email...' : 'Search reg code, name, or email...'}
-                    className="rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2 text-xs w-full sm:w-64"
-                  />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <input
+                      value={regSearch}
+                      onChange={(e) => setRegSearch(e.target.value)}
+                      placeholder={isId ? 'Cari kode / nama / email...' : 'Search reg code, name, or email...'}
+                      className="rounded-md border border-[#E4E1F2] bg-[#F7F7FD] px-3.5 py-2 text-xs w-full sm:w-64"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void exportFinanceAndRegistrationsExcel(overview.registrations, overview.webhookLogs)}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#1B1550] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#302072] cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#FDE449]" />
+                      <span>{isId ? 'Ekspor Excel (.xlsx)' : 'Export Excel (.xlsx)'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <table className="w-full text-left text-xs border-collapse">
@@ -971,14 +1186,36 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                         </td>
                         <td className="py-3 pl-3 whitespace-nowrap">
                           {reg.status === 'PAID' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleResendTicket(reg.registrationNumber)}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B1550] hover:text-[#1B1550] cursor-pointer"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                              <span>{isId ? 'Kirim Ulang E-Ticket' : 'Resend E-Ticket'}</span>
-                            </button>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleResendTicket(reg.registrationNumber)}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B1550] hover:underline cursor-pointer"
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                <span>{isId ? 'Kirim Ulang E-Ticket' : 'Resend E-Ticket'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCertificateOverride(reg.registrationNumber)}
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border cursor-pointer ${
+                                  reg.certificateOverride
+                                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                    : 'bg-[#F7F7FD] border-[#D8D4EB] text-[#1B1550]'
+                                }`}
+                              >
+                                <Award className="w-3 h-3" />
+                                <span>
+                                  {reg.certificateOverride
+                                    ? isId
+                                      ? 'P2KB: Override Aktif'
+                                      : 'P2KB: Override ON'
+                                    : isId
+                                      ? 'Override P2KB'
+                                      : 'P2KB Override'}
+                                </span>
+                              </button>
+                            </div>
                           ) : verifyTarget === reg.registrationNumber ? (
                             <div className="flex items-center gap-2">
                               <input
@@ -1060,16 +1297,26 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
                       : 'Enable Double-Blind mode to redact author identity and institution during scoring.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDoubleBlind((v) => !v)}
-                  className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                    doubleBlind ? 'bg-[#302072] text-white border-[#302072]' : 'bg-white text-[#332E4D] border-[#E4E1F2]'
-                  }`}
-                >
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>{doubleBlind ? 'Double-Blind: ON' : 'Double-Blind: OFF'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void exportAbstractsExcel(overview.abstracts)}
+                    className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#1B1550] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#302072] cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#FDE449]" />
+                    <span>{isId ? 'Ekspor Abstrak (.xlsx)' : 'Export Abstracts (.xlsx)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDoubleBlind((v) => !v)}
+                    className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                      doubleBlind ? 'bg-[#302072] text-white border-[#302072]' : 'bg-white text-[#332E4D] border-[#E4E1F2]'
+                    }`}
+                  >
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>{doubleBlind ? 'Double-Blind: ON' : 'Double-Blind: OFF'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -1175,15 +1422,25 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
           {activeTab === 'checkin' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 space-y-6">
-                <div className="space-y-1">
-                  <h2 className="font-display text-2xl font-bold text-[#1B1550]">
-                    {isId ? 'Pemindai QR Kriptografis & Check-in Atomik' : 'Cryptographic QR Scanner & Atomic Check-in Desk'}
-                  </h2>
-                  <p className="text-xs text-[#332E4D]">
-                    {isId
-                      ? 'Memverifikasi tanda tangan HMAC-SHA256 & mencegah pemindaian ganda secara atomik (<100ms).'
-                      : 'Verifies HMAC-SHA256 token integrity and blocks duplicate gate scans atomically (<100ms).'}
-                  </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <h2 className="font-display text-2xl font-bold text-[#1B1550]">
+                      {isId ? 'Pemindai QR Kriptografis & Check-in Atomik' : 'Cryptographic QR Scanner & Atomic Check-in Desk'}
+                    </h2>
+                    <p className="text-xs text-[#332E4D]">
+                      {isId
+                        ? 'Memverifikasi tanda tangan HMAC-SHA256 & mencegah pemindaian ganda secara atomik (<100ms).'
+                        : 'Verifies HMAC-SHA256 token integrity and blocks duplicate gate scans atomically (<100ms).'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void exportAttendanceExcel(overview.registrations)}
+                    className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#1B1550] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#302072] cursor-pointer shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#FDE449]" />
+                    <span>{isId ? 'Rekap Kehadiran (.xlsx)' : 'Export Attendance (.xlsx)'}</span>
+                  </button>
                 </div>
 
                 <QrCameraScanner
