@@ -1,17 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { SpeakerModal } from './components/SpeakerModal';
 import type { SpeakerProfile } from './data/conferenceData';
 import { dictionaries } from './data/i18n';
-import { AboutPage } from './pages/AboutPage';
-import { AbstractsPage } from './pages/AbstractsPage';
-import { AdminPortalPage } from './pages/AdminPortalPage';
 import { HomePage } from './pages/HomePage';
-import { ProgramPage } from './pages/ProgramPage';
-import { RegistrationPage } from './pages/RegistrationPage';
-import { ContactPage, SponsorshipPage, VenuePage } from './pages/SecondaryPages';
-import { SpeakersPage } from './pages/SpeakersPage';
 import type {
   CmsContentState,
   Currency,
@@ -20,6 +13,17 @@ import type {
   TicketCategory,
   WorkshopOption,
 } from './shared/types';
+
+// Route-level code splitting so heavy modules (AdminPortalPage + html5-qrcode) never bloat public initial load
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ProgramPage = lazy(() => import('./pages/ProgramPage').then((m) => ({ default: m.ProgramPage })));
+const SpeakersPage = lazy(() => import('./pages/SpeakersPage').then((m) => ({ default: m.SpeakersPage })));
+const RegistrationPage = lazy(() => import('./pages/RegistrationPage').then((m) => ({ default: m.RegistrationPage })));
+const AbstractsPage = lazy(() => import('./pages/AbstractsPage').then((m) => ({ default: m.AbstractsPage })));
+const SponsorshipPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.SponsorshipPage })));
+const VenuePage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.VenuePage })));
+const ContactPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ContactPage })));
+const AdminPortalPage = lazy(() => import('./pages/AdminPortalPage').then((m) => ({ default: m.AdminPortalPage })));
 
 const VALID_PAGES: PublicPageId[] = [
   'home',
@@ -62,10 +66,16 @@ const FALLBACK_CMS: CmsContentState = {
   lastRevalidatedAt: new Date().toISOString(),
 };
 
-function parseHashRoute(): { locale: Locale; page: PublicPageId } {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  const parts = raw.split('/').filter(Boolean);
-  let loc: Locale = navigator.language?.toLowerCase().startsWith('id') ? 'id' : 'en';
+function parseRouteFromLocation(): { locale: Locale; page: PublicPageId } {
+  const defaultLocale: Locale = navigator.language?.toLowerCase().startsWith('id') ? 'id' : 'en';
+
+  // Backward-compatible redirect support for legacy hash URLs (#/id/program)
+  const hashRaw = window.location.hash.replace(/^#\/?/, '').trim();
+  const pathRaw = window.location.pathname.replace(/^\/+/, '').trim();
+  const source = hashRaw || pathRaw;
+  const parts = source.split('/').filter(Boolean);
+
+  let loc: Locale = defaultLocale;
   let page: PublicPageId = 'home';
 
   if (parts[0] === 'en' || parts[0] === 'id') {
@@ -79,8 +89,30 @@ function parseHashRoute(): { locale: Locale; page: PublicPageId } {
   return { locale: loc, page };
 }
 
+function buildCanonicalPath(locale: Locale, page: PublicPageId): string {
+  return page === 'home' ? `/${locale}` : `/${locale}/${page}`;
+}
+
+function syncHreflangTags(page: PublicPageId) {
+  const origin = window.location.origin;
+  const links: Array<{ hreflang: string; href: string }> = [
+    { hreflang: 'id', href: `${origin}${buildCanonicalPath('id', page)}` },
+    { hreflang: 'en', href: `${origin}${buildCanonicalPath('en', page)}` },
+    { hreflang: 'x-default', href: `${origin}${buildCanonicalPath('en', page)}` },
+  ];
+  document.querySelectorAll('link[data-appc-hreflang]').forEach((el) => el.remove());
+  for (const item of links) {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.hreflang = item.hreflang;
+    link.href = item.href;
+    link.setAttribute('data-appc-hreflang', 'true');
+    document.head.appendChild(link);
+  }
+}
+
 export default function App() {
-  const initial = parseHashRoute();
+  const initial = parseRouteFromLocation();
   const [locale, setLocale] = useState<Locale>(initial.locale);
   const [currentPage, setCurrentPage] = useState<PublicPageId>(initial.page);
   const [cms, setCms] = useState<CmsContentState>(FALLBACK_CMS);
@@ -109,26 +141,31 @@ export default function App() {
     fetchBootstrap();
   }, [fetchBootstrap]);
 
-  // Keep document lang attribute & URL hash synchronized (preserves exact page when switching ID <-> EN)
+  // Synchronize <html lang>, clean SEO path (/id/* & /en/*), and hreflang tags
   useEffect(() => {
     document.documentElement.lang = locale;
-    const targetHash = `#/${locale}/${currentPage}`;
-    if (window.location.hash !== targetHash) {
-      window.history.replaceState(null, '', targetHash);
+    const targetPath = buildCanonicalPath(locale, currentPage);
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.replaceState(null, '', targetPath);
     }
+    syncHreflangTags(currentPage);
   }, [locale, currentPage]);
 
   useEffect(() => {
-    function onHashChange() {
-      const parsed = parseHashRoute();
+    function onPopState() {
+      const parsed = parseRouteFromLocation();
       setLocale(parsed.locale);
       setCurrentPage(parsed.page);
     }
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   function navigateTo(page: PublicPageId) {
+    const targetPath = buildCanonicalPath(locale, page);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState(null, '', targetPath);
+    }
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -140,7 +177,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#0B1A2E]">
+    <div className="min-h-screen flex flex-col bg-[#F7F7FD] text-[#302072]">
       <Navbar
         currentPage={currentPage}
         onNavigate={navigateTo}
@@ -150,51 +187,59 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {currentPage === 'home' && (
-          <HomePage
-            locale={locale}
-            dict={dict}
-            cms={cms}
-            categories={categories}
-            onNavigate={navigateTo}
-            onStartRegistrationWithCategory={handleStartRegistrationWithCategory}
-            onSelectSpeaker={setSelectedSpeaker}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 py-24 text-center text-sm font-medium text-[#332E4D]">
+              {dict.common.loading}
+            </div>
+          }
+        >
+          {currentPage === 'home' && (
+            <HomePage
+              locale={locale}
+              dict={dict}
+              cms={cms}
+              categories={categories}
+              onNavigate={navigateTo}
+              onStartRegistrationWithCategory={handleStartRegistrationWithCategory}
+              onSelectSpeaker={setSelectedSpeaker}
+            />
+          )}
 
-        {currentPage === 'about' && <AboutPage locale={locale} dict={dict} cms={cms} />}
+          {currentPage === 'about' && <AboutPage locale={locale} dict={dict} cms={cms} />}
 
-        {currentPage === 'program' && (
-          <ProgramPage locale={locale} dict={dict} onSelectSpeaker={setSelectedSpeaker} />
-        )}
+          {currentPage === 'program' && (
+            <ProgramPage locale={locale} dict={dict} onSelectSpeaker={setSelectedSpeaker} />
+          )}
 
-        {currentPage === 'speakers' && (
-          <SpeakersPage locale={locale} dict={dict} onSelectSpeaker={setSelectedSpeaker} />
-        )}
+          {currentPage === 'speakers' && (
+            <SpeakersPage locale={locale} dict={dict} onSelectSpeaker={setSelectedSpeaker} />
+          )}
 
-        {currentPage === 'registration' && (
-          <RegistrationPage
-            locale={locale}
-            dict={dict}
-            categories={categories}
-            workshops={workshops}
-            preselectedCategoryId={preselectedCategoryId}
-            preselectedCurrency={preselectedCurrency}
-            onRefreshBootstrap={fetchBootstrap}
-          />
-        )}
+          {currentPage === 'registration' && (
+            <RegistrationPage
+              locale={locale}
+              dict={dict}
+              categories={categories}
+              workshops={workshops}
+              preselectedCategoryId={preselectedCategoryId}
+              preselectedCurrency={preselectedCurrency}
+              onRefreshBootstrap={fetchBootstrap}
+            />
+          )}
 
-        {currentPage === 'abstracts' && <AbstractsPage locale={locale} dict={dict} />}
+          {currentPage === 'abstracts' && <AbstractsPage locale={locale} dict={dict} />}
 
-        {currentPage === 'sponsorship' && <SponsorshipPage locale={locale} dict={dict} />}
+          {currentPage === 'sponsorship' && <SponsorshipPage locale={locale} dict={dict} />}
 
-        {currentPage === 'venue' && <VenuePage locale={locale} dict={dict} />}
+          {currentPage === 'venue' && <VenuePage locale={locale} dict={dict} />}
 
-        {currentPage === 'contact' && <ContactPage locale={locale} dict={dict} cms={cms} />}
+          {currentPage === 'contact' && <ContactPage locale={locale} dict={dict} cms={cms} />}
 
-        {currentPage === 'admin' && (
-          <AdminPortalPage locale={locale} onLocaleChange={setLocale} onCmsUpdated={setCms} />
-        )}
+          {currentPage === 'admin' && (
+            <AdminPortalPage locale={locale} onLocaleChange={setLocale} onCmsUpdated={setCms} />
+          )}
+        </Suspense>
       </main>
 
       <Footer onNavigate={navigateTo} locale={locale} onLocaleChange={setLocale} dict={dict} />

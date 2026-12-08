@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Ketat Arsitektur Produksi APPC 2026 (Strict Production Gap Analysis)</title>
+  <style>
+    :root {
+      --indigo-950: #120D3A;
+      --indigo-900: #1B1550;
+      --indigo-800: #302072;
+      --gold-500: #FDE449;
+      --gold-600: #D4B611;
+      --bg-page: #F7F7FD;
+      --bg-card: #FFFFFF;
+      --text-main: #1B1550;
+      --text-body: #332E4D;
+      --text-muted: #5B547D;
+      --border-light: #D8D4EB;
+      --p0-bg: #FEF2F2;
+      --p0-border: #FECACA;
+      --p0-text: #991B1B;
+      --p1-bg: #FFFBEB;
+      --p1-border: #FDE68A;
+      --p1-text: #92400E;
+      --p2-bg: #EFF6FF;
+      --p2-border: #BFDBFE;
+      --p2-text: #1E40AF;
+      --ok-bg: #ECFDF5;
+      --ok-text: #065F46;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .doc-header {
+      background: linear-gradient(135deg, var(--indigo-950) 0%, var(--indigo-900) 55%, var(--indigo-800) 100%);
+      color: #ffffff;
+      padding: 3rem 2rem 2.5rem;
+      border-bottom: 4px solid var(--gold-500);
+    }
+
+    .doc-header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .doc-badge {
+      display: inline-block;
+      background: var(--gold-500);
+      color: var(--indigo-950);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.65rem;
+      border-radius: 4px;
+      margin-bottom: 0.9rem;
+    }
+
+    .doc-header h1 {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+      color: #ffffff;
+    }
+
+    .doc-header p {
+      color: #E6E3F5;
+      max-width: 850px;
+      font-size: 1rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.25rem 1.5rem 4rem;
+      display: grid;
+      gap: 2rem;
+    }
+
+    .callout {
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+    }
+
+    .callout--important {
+      background: #FAF8FF;
+      border-left: 4px solid var(--indigo-800);
+    }
+
+    .callout--caution {
+      background: var(--p0-bg);
+      border-color: var(--p0-border);
+      border-left: 4px solid #DC2626;
+      color: var(--p0-text);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.4rem;
+      color: var(--text-main);
+    }
+
+    .callout--caution .callout-title {
+      color: var(--p0-text);
+    }
+
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 1.75rem;
+      box-shadow: 0 1px 3px rgba(18, 13, 58, 0.04);
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 1.25rem 0 0.6rem;
+    }
+
+    .arch-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .arch-node {
+      background: #FFFFFF;
+      border: 1px solid var(--indigo-800);
+      color: var(--indigo-900);
+      padding: 0.4rem 0.75rem;
+      border-radius: 5px;
+    }
+
+    .arch-node--dark {
+      background: var(--indigo-900);
+      color: #FFFFFF;
+    }
+
+    .arch-arrow {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .badge-p0 { background: var(--p0-bg); color: var(--p0-text); border: 1px solid var(--p0-border); }
+    .badge-p1 { background: var(--p1-bg); color: var(--p1-text); border: 1px solid var(--p1-border); }
+    .badge-p2 { background: var(--p2-bg); color: var(--p2-text); border: 1px solid var(--p2-border); }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84em;
+      background: #F1EFF9;
+      color: var(--indigo-900);
+      padding: 0.12rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    ol, ul {
+      padding-left: 1.35rem;
+      margin-top: 0.5rem;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    li strong {
+      color: var(--text-main);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      padding: 1rem 0 2rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <div class="doc-badge">Strict Production Audit • APPC 2026</div>
+      <h1>Audit Ketat Arsitektur Produksi (Strict Production Gap Analysis)</h1>
+      <p>
+        Evaluasi empat pilar utama proyek (<strong>Skalabilitas &amp; Performa 5.000 CCU</strong>,
+        <strong>Keamanan, Kepatuhan &amp; Disaster Recovery</strong>, <strong>High-Level Database Schema PostgreSQL</strong>,
+        dan <strong>Tech Stack Multi-Bahasa ID/EN</strong>) terhadap PRD v1.1 dan standar enterprise medis internasional.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="callout callout--important">
+      <div class="callout-title">Kesimpulan Eksekutif</div>
+      <p>
+        Fondasi deployment saat ini (<strong>Vercel Serverless + Neon PostgreSQL + Prisma + Cloudflare R2/Resend/Upstash hooks</strong>)
+        sudah berjalan fungsional, namun <strong>belum memenuhi standar produksi ketat (strict requirement)</strong>.
+        Terdapat <strong>7 celah kritikal (<span class="badge badge-p0">P0</span>)</strong> dan
+        <strong>9 celah tinggi (<span class="badge badge-p1">P1</span>)</strong>—terutama pada penegakan RBAC backend,
+        proteksi IDOR pada lookup tiket, HttpOnly session cookie, MFA TOTP standar RFC 6238, Edge CDN caching untuk 5.000 CCU,
+        serta integritas skema PostgreSQL.
+      </p>
+    </div>
+
+    <!-- SECTION 1 -->
+    <section class="card">
+      <h2>1. Arsitektur Skalabilitas &amp; Performa (Target: 1.000–5.000 CCU)</h2>
+
+      <div class="arch-flow" aria-label="Target Edge to Database Flow">
+        <span class="arch-node arch-node--dark">5.000 CCU (APAC &amp; Global)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-node">Vercel Edge CDN (s-maxage + SWR)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-node">Vercel Function (Region: sin1)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-node">Upstash Redis (Rate Limit + Lock)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-node">Neon PgBouncer (-pooler :6543)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-node arch-node--dark">Neon PostgreSQL 16 (Singapore)</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Komponen / Syarat Ketat</th>
+              <th>Target PRD &amp; Enterprise</th>
+              <th>Kondisi Saat Ini di Codebase</th>
+              <th>Risiko &amp; Tindakan Wajib</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Vercel Function Region Pinning</strong></td>
+              <td>Compute satu region dengan DB (Singapore) agar check-in <code>&lt; 100 ms</code></td>
+              <td><code>vercel.json</code> belum mengunci <code>"regions": ["sin1"]</code> (berisiko jalan di default US <code>iad1</code> → latensi +220 ms/query)</td>
+              <td><span class="badge badge-p0">P0</span> Kunci <code>"regions": ["sin1"]</code> di <code>vercel.json</code>, sejajar dengan region Neon Singapore.</td>
+            </tr>
+            <tr>
+              <td><strong>Edge Caching Data Publik</strong></td>
+              <td>85–90% trafik baca ditahan di CDN (<code>&lt; 150 ms</code> TTFB)</td>
+              <td><code>GET /api/public/bootstrap</code> &amp; <code>/api/abstracts/public-tracker</code> di <code>src/server/app.ts</code> belum mengirim <code>Cache-Control: s-maxage</code> → 5.000 CCU langsung memukul DB</td>
+              <td><span class="badge badge-p0">P0</span> Pasang <code>Cache-Control: public, s-maxage=60, stale-while-revalidate=300</code> pada endpoint baca publik.</td>
+            </tr>
+            <tr>
+              <td><strong>Pagination &amp; Agregasi SQL</strong></td>
+              <td>Query terindeks &amp; agregasi di level PostgreSQL</td>
+              <td><code>GET /api/admin/overview</code> menarik seluruh baris <code>registrations</code> tanpa <code>take</code>/cursor dan menjumlah revenue di memori Node.js</td>
+              <td><span class="badge badge-p1">P1</span> Pindahkan perhitungan KPI ke <code>prisma.registration.groupBy</code> / <code>aggregate</code> dan terapkan cursor pagination (<code>take: 50</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Quota Hold TTL (Anti-Inventory Exhaustion)</strong></td>
+              <td>Kuota yang tidak dibayar harus otomatis kembali</td>
+              <td>Kuota tiket langsung terpotong saat status <code>PENDING_PAYMENT</code> tanpa batas kedaluwarsa (<code>expiresAt</code>) → rawan <em>denial-of-inventory</em></td>
+              <td><span class="badge badge-p1">P1</span> Tambahkan <code>expiresAt</code> (mis. 24 jam) + Vercel Cron untuk membatalkan pesanan kedaluwarsa &amp; mengembalikan kuota.</td>
+            </tr>
+            <tr>
+              <td><strong>Frontend Bundle Splitting</strong></td>
+              <td>Initial JS ringan di jaringan seluler</td>
+              <td>Build menghasilkan 1 chunk monolitik ~833 KB (<code>html5-qrcode</code> + <code>AdminPortalPage</code> ikut termuat di halaman publik)</td>
+              <td><span class="badge badge-p1">P1</span> Pisahkan seluruh halaman sekunder &amp; <code>AdminPortalPage</code> menggunakan <code>React.lazy()</code> + <code>Suspense</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Async Outbox untuk Email/PDF</strong></td>
+              <td>Proses eksternal tidak memblokir request utama (BullMQ/QStash)</td>
+              <td>Pengiriman Resend dipanggil <code>await</code> sinkron di dalam request API</td>
+              <td><span class="badge badge-p2">P2</span> Buat tabel <code>NotificationOutbox</code> + retry worker/cron agar kegagalan API pihak ketiga tidak menghilangkan email tiket.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="card">
+      <h2>2. Arsitektur Keamanan, Kepatuhan &amp; Disaster Recovery</h2>
+
+      <div class="callout callout--caution" style="margin-bottom: 1rem;">
+        <div class="callout-title">Peringatan Keamanan Kritikal (P0)</div>
+        <p>Tiga temuan pertama di bawah ini wajib ditutup sebelum sistem menerima data dokter/delegasi asli di lingkungan produksi.</p>
+      </div>
+
+      <h3>A. Temuan Keamanan Kritikal (<span class="badge badge-p0">P0</span>)</h3>
+      <ol>
+        <li>
+          <strong>Penegakan RBAC Backend &amp; Multi-User Staff (<code>src/server/app.ts</code>, <code>AdminPortalPage.tsx</code>):</strong>
+          Saat ini hanya ada 1 kredensial tunggal (<code>AdminCredential</code>), setiap login selalu mendapat role <code>SUPER_ADMIN</code>, dan pergantian role di Admin Panel hanya simulasi UI tanpa middleware otorisasi per-endpoint di server.
+          <br /><em>Solusi Ketat:</em> Tabel <code>StaffUser</code> multi-akun dengan middleware <code>requireRole(['FINANCE_OFFICER', 'SUPER_ADMIN'])</code> di setiap route sensitif (prinsip <em>Least Privilege</em> / anti-BFLA OWASP API5).
+        </li>
+        <li>
+          <strong>IDOR / Kebocoran PII &amp; Tiket pada Lookup Publik (<code>POST /api/registrations/lookup</code>):</strong>
+          Endpoint menerima pencocokan hanya dengan <code>registrationNumber</code> yang berpola urut (<code>APPC-2026-1001</code>, <code>1002</code>, dst.) dan langsung mengembalikan PII lengkap beserta <code>qrPayload</code> E-Ticket asli. Penyerang dapat mengunduh tiket peserta lain lewat <em>enumeration</em>.
+          <br /><em>Solusi Ketat:</em> Wajib verifikasi <strong>2 parameter sekaligus (<code>registrationNumber</code> DAN <code>email</code> yang cocok persis)</strong> serta gunakan kode registrasi acak non-sekuensial (mis. <code>APPC26-8F3K9M</code>).
+        </li>
+        <li>
+          <strong>Manajemen Sesi (<code>HttpOnly</code> Cookie + Password Hashing + Secret Fail-Fast):</strong>
+          PRD Bagian 09 mewajibkan <code>HttpOnly; Secure; SameSite=Lax</code> cookie (anti-XSS token theft) dan melarang penyimpanan token di memori JS/<code>localStorage</code>. Selain itu, jika <code>TICKET_HMAC_SECRET</code> lupa diset di produksi, server membuat secret acak per <em>cold-start</em> sehingga QR tiket menjadi tidak valid.
+          <br /><em>Solusi Ketat:</em> Gunakan <code>HttpOnly; Secure; SameSite=Strict</code> cookie + CSRF header check, serta <strong>fail-fast startup error</strong> bila <code>TICKET_HMAC_SECRET</code> (&lt; 32 karakter) tidak terkonfigurasi di <code>NODE_ENV=production</code>.
+        </li>
+      </ol>
+
+      <h3>B. Temuan Keamanan &amp; Kepatuhan Tinggi (<span class="badge badge-p1">P1</span>)</h3>
+      <ol start="4">
+        <li><strong>MFA TOTP Standar RFC 6238:</strong> Ganti kode MFA statis 6 digit dengan TOTP 30 detik yang kompatibel dengan Google Authenticator / Authy, dengan secret Base32 terenkripsi <code>AES-256-GCM</code> + <em>brute-force lockout</em> setelah 5 gagal login.</li>
+        <li><strong>Verifikasi Server-Side Cloudflare Turnstile:</strong> Ganti boolean <code>humanChallengePassed: true</code> dengan verifikasi token ke <code>siteverify</code> Cloudflare pada endpoint <code>/api/registrations</code>, <code>/api/abstracts</code>, dan <code>/api/inquiries</code>.</li>
+        <li><strong>Verifikasi File S3/R2 di Sisi Server:</strong> Jangan hanya mempercayai <code>fileMagicHex</code> dari body JSON client. Batasi <code>ContentLength</code> pada policy presigned URL dan baca 16 byte pertama langsung dari objek R2 (<code>Range: bytes=0-15</code>) sebelum menandai status <code>CLEAN</code>.</li>
+        <li><strong>HTTP Security Headers &amp; Strict CORS:</strong> Tambahkan <code>Strict-Transport-Security</code>, <code>Content-Security-Policy</code>, <code>X-Frame-Options: DENY</code> (di produksi), dan strict Zod validation (<code>.strict()</code>).</li>
+        <li><strong>Immutability Audit Log &amp; Kepatuhan UU PDP / GDPR:</strong> Tambahkan trigger PostgreSQL pada tabel <code>AuditLog</code> yang memblokir <code>UPDATE</code> dan <code>DELETE</code> (<em>append-only enforcement</em>), masking PII di log aplikasi, versi kebijakan privasi (<code>consentVersion</code>, <code>consentTimestamp</code>), serta prosedur ekspor/anonimisasi data peserta.</li>
+        <li><strong>Offline Check-in Mode &amp; Independent Backup (Disaster Recovery):</strong> Simpan <em>encrypted check-in roster</em> (hanya <code>qrTokenHash</code> + nama + kategori, dienkripsi WebCrypto AES-GCM di <code>IndexedDB</code> tablet panitia) untuk antisipasi internet venue terputus, plus backup terenkripsi harian (<code>pg_dump</code>) dari Neon ke bucket R2 terpisah (RPO ≤ 15 menit via Neon PITR).</li>
+      </ol>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section class="card">
+      <h2>3. High-Level Database Schema (PostgreSQL)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Area Skema</th>
+              <th>Kondisi di <code>prisma/schema.prisma</code> Saat Ini</th>
+              <th>Requirement Ketat yang Harus Ditambahkan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tabel Master Dinamis</strong></td>
+              <td><code>Speakers</code>, <code>ScientificSessions</code>, <code>SponsorTiers</code>, dan <code>ExhibitionBooths</code> masih statis di <code>conferenceData.ts</code></td>
+              <td>Tambahkan tabel <code>Speaker</code>, <code>ScientificSession</code> (waktu UTC), <code>SessionSpeaker</code>, <code>SponsorTier</code>, dan <code>ExhibitionBooth</code> di PostgreSQL agar dapat dikelola dari Admin CMS tanpa redeploy.</td>
+            </tr>
+            <tr>
+              <td><strong>Tabel Akun Internal (<code>StaffUser</code>)</strong></td>
+              <td>Hanya 1 baris <code>AdminCredential</code> (<code>id = "primary"</code>)</td>
+              <td>Ganti dengan <code>StaffUser</code> (<code>id UUID</code>, <code>email @unique</code>, <code>role StaffRole</code>, <code>passwordHash</code>, <code>mfaSecretEncrypted</code>, <code>mfaEnabled</code>, <code>failedAttempts</code>, <code>lockedUntil</code>, <code>isActive</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Normalisasi Array tanpa FK</strong></td>
+              <td><code>Registration.workshopIds String[]</code> dan <code>Abstract.assignedReviewers String[]</code></td>
+              <td>Ganti dengan tabel relasi <code>RegistrationWorkshop</code> (<code>@@unique([registrationId, workshopId])</code>) dan <code>AbstractAssignment</code> (<code>@@unique([abstractId, reviewerId])</code>) agar integritas FK &amp; kuota terjaga.</td>
+            </tr>
+            <tr>
+              <td><strong>Tipe Data Uang &amp; Enum</strong></td>
+              <td>Nominal memakai <code>Int</code> (maks ~2,14 Miliar — rawan overflow untuk akumulasi IDR); status masih <code>String</code> bebas</td>
+              <td>Gunakan <strong><code>BigInt</code></strong> (atau <code>Decimal</code>) untuk nominal IDR/cents dan gunakan <strong>PostgreSQL Native <code>enum</code></strong> (<code>RegistrationStatus</code>, <code>PaymentStatus</code>, <code>Currency</code>, <code>StaffRole</code>, <code>AbstractStatus</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Forensik Keuangan &amp; Audit</strong></td>
+              <td><code>WebhookLog</code> belum menyimpan raw <code>payload Json</code>; <code>AuditLog</code> belum menyimpan <code>oldValues</code>/<code>newValues</code>; <code>Payment.externalRef</code> belum <code>@unique</code></td>
+              <td>Tambahkan <code>payload Json</code> pada <code>WebhookLog</code>, <code>@@unique([gateway, externalRef])</code> pada <code>Payment</code>, serta <code>oldValues Json?</code> &amp; <code>newValues Json?</code> pada <code>AuditLog</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Keamanan Token E-Ticket</strong></td>
+              <td><code>ETicket.qrPayload</code> disimpan utuh sebagai plaintext</td>
+              <td>Simpan <code>qrTokenHash</code> (<code>SHA-256</code>, <code>@unique</code>) untuk lookup cepat tanpa mengekspos token asli bila terjadi kebocoran baca DB.</td>
+            </tr>
+            <tr>
+              <td><strong>Composite Indexes</strong></td>
+              <td>Indeks tunggal pada <code>email</code>, <code>status</code>, <code>createdAt</code></td>
+              <td>Tambahkan <code>@@index([status, createdAt])</code> dan <code>@@index([status, expiresAt])</code> pada <code>Registration</code>, serta <code>@@index([topicTrack, status])</code> pada <code>Abstract</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section class="card">
+      <h2>4. Tech Stack &amp; Standar Multi-Bahasa (ID / EN)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspek Tech Stack &amp; i18n</th>
+              <th>Target PRD Bagian 02</th>
+              <th>Kondisi Saat Ini &amp; Gap Ketat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Routing &amp; SEO Multi-Bahasa</strong></td>
+              <td>Path URL bersih <code>/id/*</code> &amp; <code>/en/*</code> dengan SSG/ISR, tag <code>hreflang</code>, dan metadata OpenGraph per bahasa</td>
+              <td>Saat ini memakai <strong>Hash Routing</strong> (<code>#/id/program</code>, <code>#/en/program</code>). Hash tidak diindeks terpisah oleh mesin pencari. <strong>Minimal:</strong> History API path routing (<code>/id/...</code>, <code>/en/...</code>) + dynamic <code>hreflang</code>. <strong>Maksimal (100% PRD):</strong> migrasi ke Next.js App Router + <code>next-intl</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Lokalisasi Pesan API &amp; Email</strong></td>
+              <td><code>nestjs-i18n</code> menerjemahkan error validasi API, email, &amp; tiket sesuai <code>preferredLocale</code></td>
+              <td>Pesan error API di <code>src/server/app.ts</code> dan email keputusan abstrak di <code>src/server/email.ts</code> masih hardcoded Bahasa Inggris; tabel <code>Abstract</code> juga belum menyimpan <code>preferredLocale</code> penulis.</td>
+            </tr>
+            <tr>
+              <td><strong>Otomasi Jadwal Tarif (UTC)</strong></td>
+              <td>Tarif Early Bird → Regular beralih otomatis sesuai tanggal <code>validFrom</code> / <code>validUntil</code></td>
+              <td>Masih berupa flag manual <code>isEarlyBirdActive: Boolean</code> di <code>TicketCategory</code>. Wajib ditambahkan <code>earlyBirdEndsAt DateTime</code> (UTC) yang dievaluasi otomatis oleh server saat transaksi dibuat.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section class="card">
+      <h2>5. Rekomendasi Urutan Eksekusi Hardening</h2>
+      <ol>
+        <li>
+          <strong>Sprint Hardening P0 (Keamanan &amp; Performa Inti):</strong>
+          Tutup IDOR di <code>/api/registrations/lookup</code>, pindahkan sesi Admin ke <code>HttpOnly; Secure; SameSite=Strict</code> cookie + tabel <code>StaffUser</code> multi-role + middleware <code>requireRole(...)</code> + TOTP RFC 6238, wajibkan <code>TICKET_HMAC_SECRET</code> fail-fast di produksi, kunci region <code>sin1</code> di <code>vercel.json</code>, dan aktifkan Edge <code>Cache-Control</code>.
+        </li>
+        <li>
+          <strong>Sprint Hardening P1 (Integritas Skema DB &amp; Kepatuhan):</strong>
+          Perketat <code>prisma/schema.prisma</code> (enum, <code>BigInt</code>, relasi normalisasi, <code>WebhookLog.payload</code>, <code>AuditLog</code> trigger append-only, <code>earlyBirdEndsAt</code>, <code>Registration.expiresAt</code>), lokalisasi error API &amp; email, <code>React.lazy()</code> code-splitting, path routing <code>/id/*</code> &amp; <code>/en/*</code>, serta verifikasi Turnstile &amp; header objek R2.
+        </li>
+        <li>
+          <strong>Sprint Hardening P2 (Resiliensi Lapangan &amp; Load Test 5.000 CCU):</strong>
+          Mode <em>Encrypted Offline Check-in</em> (<code>IndexedDB</code>) untuk venue + skrip <em>load test</em> <code>k6</code> (1.000–5.000 VU) dan automated security regression tests.
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    APPC 2026 — Strict Production Architecture Audit • Generated 2026-12-08
+  </footer>
+</body>
+</html>

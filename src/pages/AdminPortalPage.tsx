@@ -113,10 +113,17 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   }
 
   useEffect(() => {
-    fetch('/api/admin/auth/status')
-      .then((r) => r.json())
-      .then((data) => {
-        setRequiresInitialClaim(Boolean(data.requiresInitialClaim));
+    Promise.all([
+      fetch('/api/admin/auth/status').then((r) => r.json()),
+      fetch('/api/admin/auth/me', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([statusData, meData]) => {
+        setRequiresInitialClaim(Boolean(statusData?.requiresInitialClaim));
+        if (meData?.authenticated) {
+          setToken('cookie-session');
+          if (meData.actor) setActorName(meData.actor);
+          if (meData.role) setActiveRoleView(meData.role);
+        }
       })
       .catch(() => {})
       .finally(() => setAuthStatusLoading(false));
@@ -125,8 +132,13 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   const loadOverview = useCallback(async (authToken: string) => {
     setLoadingOverview(true);
     try {
+      const headers: Record<string, string> = {};
+      if (authToken && authToken !== 'cookie-session') {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
       const res = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${authToken}` },
+        credentials: 'include',
+        headers,
       });
       if (res.status === 401) {
         setToken(null);
@@ -153,6 +165,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     try {
       const res = await fetch('/api/admin/auth/claim', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password, actorName: claimName }),
       });
@@ -177,6 +190,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     try {
       const res = await fetch('/api/admin/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password, mfaCode }),
       });
@@ -197,7 +211,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     if (token) {
       await fetch('/api/admin/auth/logout', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include', headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
     }
     setToken(null);
@@ -210,7 +224,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     if (!token || !cmsDraft) return;
     const res = await fetch('/api/admin/cms', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         heroAnnouncement: cmsDraft.heroAnnouncement,
         heroTitle: cmsDraft.heroTitle,
@@ -241,7 +255,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     }
     const res = await fetch(`/api/admin/registrations/${encodeURIComponent(regNumber)}/verify-manual`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ note: verifyNote }),
     });
     if (res.ok) {
@@ -260,7 +274,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     if (!token) return;
     const res = await fetch(`/api/admin/registrations/${encodeURIComponent(regNumber)}/resend-ticket`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { Authorization: `Bearer ${token}` },
     });
     const json = await res.json();
     if (res.ok) {
@@ -280,7 +294,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     }
     const res = await fetch(`/api/admin/abstracts/${encodeURIComponent(abstractCode)}/review`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         reviewerName: actorName,
         score: reviewScore,
@@ -300,7 +314,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     if (!token) return;
     const res = await fetch(`/api/admin/inquiries/${encodeURIComponent(id)}/resolve`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
       showToast(isId ? 'Inquiry ditandai sudah dibalas.' : 'Inquiry marked as replied.');
@@ -311,7 +325,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
   async function handleDownloadAbstract(abstractCode: string) {
     if (!token) return;
     const res = await fetch(`/api/admin/abstracts/${abstractCode}/download`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { Authorization: `Bearer ${token}` },
     });
     const json = await res.json();
     if (!res.ok) {
@@ -334,7 +348,7 @@ export function AdminPortalPage({ locale, onLocaleChange, onCmsUpdated }: AdminP
     setCheckinResult(null);
     const res = await fetch('/api/admin/checkin', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...payload, officerName: `${actorName} (Gate A)` }),
     });
     const json = await res.json();

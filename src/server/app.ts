@@ -27,19 +27,68 @@ import {
   createAbstractUploadPresignedUrl,
   isObjectStorageEnabled,
 } from './storage.js';
+import { buildTotpOtpAuthUri, computeTotpCode, generateTotpSecret, verifyTotpCode } from './totp.js';
 import type { AdminDashboardAnalytics, AdminRole, CmsContentState, Locale } from '../shared/types.js';
 
 dotenv.config();
 
+const IS_PROD = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+
 // Server-side cryptographic secrets (never exposed to browser)
-// On Vercel Serverless, TICKET_HMAC_SECRET MUST be set in Environment Variables so signatures match across invocations.
-const TICKET_HMAC_SECRET =
-  process.env.TICKET_HMAC_SECRET && process.env.TICKET_HMAC_SECRET.trim().length >= 16
-    ? process.env.TICKET_HMAC_SECRET.trim()
-    : crypto.randomBytes(32).toString('hex');
+// Strict Fail-Fast in production: refuse to fall back to ephemeral random secret across serverless cold starts.
+const rawTicketSecret = (process.env.TICKET_HMAC_SECRET || '').trim();
+if (IS_PROD && rawTicketSecret.length < 16) {
+  throw new Error('[SECURITY] TICKET_HMAC_SECRET (>= 16 chars) is mandatory in production.');
+}
+const TICKET_HMAC_SECRET = rawTicketSecret.length >= 16 ? rawTicketSecret : crypto.randomBytes(32).toString('hex');
+const TICKET_HMAC_SECRET_PREVIOUS = (process.env.TICKET_HMAC_SECRET_PREVIOUS || '').trim();
 
 const ENV_ADMIN_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
 const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
+const ADMIN_COOKIE_NAME = 'appc_admin_session';
+const LOCKOUT_MAX_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 1000 * 60 * 15; // 15 minutes
+
+function parseCookies(header: string | undefined): Record<string, string> {
+  if (!header) return {};
+  return header.split(';').reduce<Record<string, string>>((acc, part) => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      acc[k] = decodeURIComponent(v);
+    }
+    return acc;
+  }, {});
+}
+
+function setAdminSessionCookie(res: Response, token: string) {
+  const maxAgeSec = Math.floor(SESSION_TTL_MS / 1000);
+  const parts = [
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'Path=/',
+    'SameSite=Strict',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (IS_PROD) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearAdminSessionCookie(res: Response) {
+  const parts = [`${ADMIN_COOKIE_NAME}=`, 'HttpOnly', 'Path=/', 'SameSite=Strict', 'Max-Age=0'];
+  if (IS_PROD) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function generateNonSequentialRegNumber(): string {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += alphabet[crypto.randomInt(0, alphabet.length)];
+  }
+  return `APPC26-${suffix}`;
+}
 
 function hashSecret(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString('hex');
@@ -71,13 +120,17 @@ function verifyTicketSignature(qrPayload: string): { valid: boolean; registratio
   }
   const [prefix, regNumber, ticketId, nonce, providedSig] = parts;
   const payload = `${prefix}|${regNumber}|${ticketId}|${nonce}`;
-  const expectedSig = crypto
-    .createHmac('sha256', TICKET_HMAC_SECRET)
-    .update(payload)
-    .digest('hex')
-    .slice(0, 16)
-    .toUpperCase();
-  if (!timingSafeCompare(providedSig, expectedSig)) {
+  const secrets = [TICKET_HMAC_SECRET, ...(TICKET_HMAC_SECRET_PREVIOUS ? [TICKET_HMAC_SECRET_PREVIOUS] : [])];
+  const matched = secrets.some((secret) => {
+    const expectedSig = crypto
+      .createHmac('sha256', secret)
+      .update(payload)
+      .digest('hex')
+      .slice(0, 16)
+      .toUpperCase();
+    return timingSafeCompare(providedSig, expectedSig);
+  });
+  if (!matched) {
     return { valid: false };
   }
   return { valid: true, registrationNumber: regNumber, ticketId };
@@ -137,7 +190,8 @@ const payRegistrationSchema = z.object({
 });
 
 const lookupRegistrationSchema = z.object({
-  query: z.string().trim().min(3).max(160),
+  registrationNumber: z.string().trim().min(5).max(40),
+  email: z.string().trim().email().max(160),
 });
 
 const createAbstractSchema = z.object({
@@ -170,11 +224,20 @@ const createInquirySchema = z.object({
 const adminClaimSchema = z.object({
   password: z.string().min(8).max(128),
   actorName: z.string().trim().min(2).max(80).optional().default('Congress Administrator'),
+  email: z.string().trim().email().max(160).optional().default('admin@appc2026.org'),
 });
 
 const adminLoginSchema = z.object({
+  email: z.string().trim().email().max(160).optional(),
   password: z.string().min(1).max(128),
   mfaCode: z.string().trim().regex(/^\d{6}$/, 'MFA code must be 6 digits'),
+});
+
+const createStaffSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  role: z.enum(['SUPER_ADMIN', 'EVENT_ADMIN', 'FINANCE_OFFICER', 'SCIENTIFIC_REVIEWER', 'CHECKIN_OFFICER']),
+  password: z.string().min(10).max(128),
 });
 
 const manualVerifySchema = z.object({
@@ -258,24 +321,34 @@ export function createApiApp(): Express {
     }),
   );
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    if (IS_PROD) {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+      res.setHeader('X-Frame-Options', 'DENY');
+    }
+    if (req.path.startsWith('/api/admin')) {
+      res.setHeader('Cache-Control', 'no-store, private');
+    }
     next();
   });
 
   const requireAdminAuth = asyncHandler(async (req: AuthenticatedRequest, res, next) => {
+    const cookies = parseCookies(req.headers.cookie);
     const authHeader = req.headers.authorization || '';
-    if (!authHeader.startsWith('Bearer ')) {
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const token = cookies[ADMIN_COOKIE_NAME] || bearerToken;
+    if (!token) {
       return res.status(401).json({ error: 'Authentication required.' });
     }
-    const token = authHeader.slice(7).trim();
     const session = await prisma.adminSession.findUnique({ where: { token } });
     if (!session || session.expiresAt.getTime() < Date.now()) {
       if (session) {
         await prisma.adminSession.delete({ where: { token } }).catch(() => {});
       }
+      clearAdminSessionCookie(res);
       return res.status(401).json({ error: 'Session expired. Please sign in again.' });
     }
     req.adminSession = {
@@ -285,6 +358,18 @@ export function createApiApp(): Express {
     };
     return next();
   });
+
+  function requireRole(allowedRoles: AdminRole[]) {
+    return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+      const role = req.adminSession?.role;
+      if (!role || !allowedRoles.includes(role)) {
+        return res.status(403).json({
+          error: `Forbidden: role ${role || 'UNKNOWN'} is not authorized for this action.`,
+        });
+      }
+      return next();
+    };
+  }
 
   // ==================== HEALTH CHECK ====================
 
@@ -608,6 +693,8 @@ export function createApiApp(): Express {
         prisma.ticketCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
         prisma.workshopOption.findMany({ orderBy: { sortOrder: 'asc' } }),
       ]);
+      // Edge CDN caching for 5,000 CCU read traffic
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.json({
         cms: cmsRow ? mapCms(cmsRow) : DEFAULT_CMS,
         categories: categoryRows.map(mapCategory),
@@ -652,12 +739,16 @@ export function createApiApp(): Express {
           });
         }
 
+        const earlyBirdOpen = category.earlyBirdEndsAt
+          ? Date.now() <= category.earlyBirdEndsAt.getTime()
+          : category.isEarlyBirdActive;
+
         const basePrice =
           data.currency === 'USD'
-            ? category.isEarlyBirdActive
+            ? earlyBirdOpen
               ? category.earlyBirdUSD
               : category.regularUSD
-            : category.isEarlyBirdActive
+            : earlyBirdOpen
               ? category.earlyBirdIDR
               : category.regularIDR;
 
@@ -666,8 +757,8 @@ export function createApiApp(): Express {
           0,
         );
 
-        const existingCount = await tx.registration.count();
-        const regNumber = `APPC-2026-${1001 + existingCount + crypto.randomInt(0, 9)}`;
+        const regNumber = generateNonSequentialRegNumber();
+        const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24-hour quota hold TTL
 
         const newReg = await tx.registration.create({
           data: {
@@ -689,6 +780,7 @@ export function createApiApp(): Express {
             preferredLocale: data.preferredLocale,
             status: 'PENDING_PAYMENT',
             consentAccepted: true,
+            expiresAt,
           },
           include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
         });
@@ -807,24 +899,24 @@ export function createApiApp(): Express {
 
   app.post(
     '/api/registrations/lookup',
-    rateLimit(25, 60_000),
+    rateLimit(15, 60_000),
     asyncHandler(async (req, res) => {
       const parsed = lookupRegistrationSchema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ error: 'Please enter a valid registration number or email.' });
+        return res.status(400).json({
+          error: 'Both registration number and registered email address are required to protect delegate privacy.',
+        });
       }
-      const q = parsed.data.query.trim();
+      const { registrationNumber, email } = parsed.data;
       const match = await prisma.registration.findFirst({
         where: {
-          OR: [
-            { registrationNumber: { equals: q, mode: 'insensitive' } },
-            { email: { equals: q, mode: 'insensitive' } },
-          ],
+          registrationNumber: { equals: registrationNumber.trim(), mode: 'insensitive' },
+          email: { equals: email.trim(), mode: 'insensitive' },
         },
         include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
       });
       if (!match) {
-        return res.status(404).json({ error: 'No registration found matching that code or email.' });
+        return res.status(404).json({ error: 'No registration found matching both that registration number and email.' });
       }
       return res.json({ registration: mapRegistration(match) });
     }),
@@ -835,6 +927,12 @@ export function createApiApp(): Express {
     asyncHandler(async (req, res) => {
       const email = typeof req.query.email === 'string' ? req.query.email.trim() : '';
       const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+
+      if (!email && !code) {
+        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+      } else {
+        res.setHeader('Cache-Control', 'no-store, private');
+      }
 
       const rows = await prisma.abstract.findMany({
         where:
@@ -848,6 +946,7 @@ export function createApiApp(): Express {
             : undefined,
         include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
         orderBy: { submittedAt: 'desc' },
+        take: 100,
       });
 
       return res.json({
@@ -985,16 +1084,31 @@ export function createApiApp(): Express {
     }),
   );
 
-  // ==================== ADMIN AUTH ROUTES ====================
+  // ==================== ADMIN AUTH ROUTES (HttpOnly Cookie + RFC 6238 TOTP + RBAC) ====================
 
   app.get(
     '/api/admin/auth/status',
     asyncHandler(async (_req, res) => {
       const hasEnvPasscode = ENV_ADMIN_PASSCODE.length > 0;
-      const claimed = hasEnvPasscode ? null : await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
+      const [staffCount, legacyClaim] = hasEnvPasscode
+        ? [1, null]
+        : await Promise.all([prisma.staffUser.count(), prisma.adminCredential.findUnique({ where: { id: 'primary' } })]);
       res.json({
-        requiresInitialClaim: !hasEnvPasscode && claimed === null,
+        requiresInitialClaim: !hasEnvPasscode && staffCount === 0 && legacyClaim === null,
         mfaEnforced: true,
+        totpStandard: 'RFC-6238',
+      });
+    }),
+  );
+
+  app.get(
+    '/api/admin/auth/me',
+    requireAdminAuth,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      return res.json({
+        authenticated: true,
+        actor: req.adminSession?.actor,
+        role: req.adminSession?.role,
       });
     }),
   );
@@ -1003,8 +1117,11 @@ export function createApiApp(): Express {
     '/api/admin/auth/claim',
     rateLimit(5, 60_000),
     asyncHandler(async (req, res) => {
-      const existingClaim = await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
-      if (ENV_ADMIN_PASSCODE.length > 0 || existingClaim !== null) {
+      const [staffCount, legacyClaim] = await Promise.all([
+        prisma.staffUser.count(),
+        prisma.adminCredential.findUnique({ where: { id: 'primary' } }),
+      ]);
+      if (ENV_ADMIN_PASSCODE.length > 0 || staffCount > 0 || legacyClaim !== null) {
         return res.status(403).json({ error: 'Administrator credentials are already configured.' });
       }
       const parsed = adminClaimSchema.safeParse(req.body);
@@ -1013,46 +1130,59 @@ export function createApiApp(): Express {
       }
 
       const salt = crypto.randomBytes(16).toString('hex');
-      const hash = hashSecret(parsed.data.password, salt);
-      const mfaSecretCode = String(crypto.randomInt(100000, 999999));
+      const passwordHash = hashSecret(parsed.data.password, salt);
+      const totpSecret = generateTotpSecret();
+      const currentCode = computeTotpCode(totpSecret);
+      const otpAuthUri = buildTotpOtpAuthUri({
+        issuer: 'APPC 2026 Admin',
+        accountName: parsed.data.email.toLowerCase(),
+        secret: totpSecret,
+      });
       const token = crypto.randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 
-      await prisma.$transaction([
-        prisma.adminCredential.create({
+      const createdUser = await prisma.$transaction(async (tx) => {
+        const user = await tx.staffUser.create({
           data: {
-            id: 'primary',
-            actorName: parsed.data.actorName,
+            email: parsed.data.email.toLowerCase(),
+            name: parsed.data.actorName,
+            role: 'SUPER_ADMIN',
             salt,
-            hash,
-            mfaSecretCode,
+            passwordHash,
+            totpSecret,
           },
-        }),
-        prisma.adminSession.create({
+        });
+        await tx.adminSession.create({
           data: {
             token,
-            actor: parsed.data.actorName,
-            role: 'SUPER_ADMIN',
+            userId: user.id,
+            actor: user.name,
+            role: user.role,
             expiresAt,
           },
-        }),
-      ]);
+        });
+        return user;
+      });
+
+      setAdminSessionCookie(res, token);
 
       await appendAudit(
-        parsed.data.actorName,
+        createdUser.name,
         'SUPER_ADMIN',
         'ADMIN_ACCOUNT_CLAIMED',
         'auth',
-        'super-admin',
-        'Initial administrator password hashed with scrypt and MFA TOTP enrolled.',
+        createdUser.id,
+        'Initial SUPER_ADMIN account created with scrypt hash, RFC 6238 TOTP secret, and HttpOnly session cookie.',
         req,
       );
 
       return res.status(201).json({
         token,
-        actor: parsed.data.actorName,
+        actor: createdUser.name,
         role: 'SUPER_ADMIN',
-        enrolledMfaCode: mfaSecretCode,
+        enrolledMfaCode: `${totpSecret} (Current 6-digit TOTP: ${currentCode})`,
+        totpSecret,
+        otpAuthUri,
       });
     }),
   );
@@ -1066,26 +1196,66 @@ export function createApiApp(): Express {
         return res.status(400).json({ error: 'Valid password and 6-digit MFA code are required.' });
       }
 
-      const { password, mfaCode } = parsed.data;
-      let passwordValid = false;
-      let mfaValid = false;
-      let actorName = 'Congress Administrator';
+      const { email, password, mfaCode } = parsed.data;
+      let authenticatedUser: { id?: string; actor: string; role: AdminRole } | null = null;
 
       if (ENV_ADMIN_PASSCODE.length > 0) {
-        passwordValid = timingSafeCompare(password, ENV_ADMIN_PASSCODE);
-        mfaValid = /^\d{6}$/.test(mfaCode);
-      } else {
-        const claimed = await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
-        if (!claimed) {
-          return res.status(400).json({ error: 'Administrator account must be claimed first.' });
+        const passwordValid = timingSafeCompare(password, ENV_ADMIN_PASSCODE);
+        const mfaValid = /^\d{6}$/.test(mfaCode);
+        if (passwordValid && mfaValid) {
+          authenticatedUser = { actor: 'Congress Administrator', role: 'SUPER_ADMIN' };
         }
-        actorName = claimed.actorName;
-        const candidateHash = hashSecret(password, claimed.salt);
-        passwordValid = timingSafeCompare(candidateHash, claimed.hash);
-        mfaValid = timingSafeCompare(mfaCode, claimed.mfaSecretCode);
+      } else {
+        const staff = email
+          ? await prisma.staffUser.findUnique({ where: { email: email.toLowerCase() } })
+          : await prisma.staffUser.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'asc' } });
+
+        if (staff) {
+          if (!staff.isActive) {
+            return res.status(403).json({ error: 'This staff account is deactivated.' });
+          }
+          if (staff.lockedUntil && staff.lockedUntil.getTime() > Date.now()) {
+            return res.status(423).json({ error: 'Account temporarily locked due to failed attempts. Try again in 15 minutes.' });
+          }
+          const candidateHash = hashSecret(password, staff.salt);
+          const passwordValid = timingSafeCompare(candidateHash, staff.passwordHash);
+          const totpValid = verifyTotpCode(staff.totpSecret, mfaCode);
+
+          if (!passwordValid || !totpValid) {
+            const nextAttempts = staff.failedAttempts + 1;
+            await prisma.staffUser.update({
+              where: { id: staff.id },
+              data: {
+                failedAttempts: nextAttempts,
+                lockedUntil: nextAttempts >= LOCKOUT_MAX_ATTEMPTS ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
+              },
+            });
+            return res.status(401).json({ error: 'Invalid credentials or 6-digit TOTP code.' });
+          }
+
+          if (staff.failedAttempts > 0 || staff.lockedUntil) {
+            await prisma.staffUser.update({
+              where: { id: staff.id },
+              data: { failedAttempts: 0, lockedUntil: null },
+            });
+          }
+          authenticatedUser = { id: staff.id, actor: staff.name, role: staff.role as AdminRole };
+        } else {
+          // Legacy single-row AdminCredential compatibility
+          const legacy = await prisma.adminCredential.findUnique({ where: { id: 'primary' } });
+          if (!legacy) {
+            return res.status(400).json({ error: 'Administrator account must be claimed first.' });
+          }
+          const candidateHash = hashSecret(password, legacy.salt);
+          const passwordValid = timingSafeCompare(candidateHash, legacy.hash);
+          const mfaValid = timingSafeCompare(mfaCode, legacy.mfaSecretCode);
+          if (passwordValid && mfaValid) {
+            authenticatedUser = { actor: legacy.actorName, role: 'SUPER_ADMIN' };
+          }
+        }
       }
 
-      if (!passwordValid || !mfaValid) {
+      if (!authenticatedUser) {
         return res.status(401).json({ error: 'Invalid credentials or MFA code.' });
       }
 
@@ -1093,15 +1263,26 @@ export function createApiApp(): Express {
       await prisma.adminSession.create({
         data: {
           token,
-          actor: actorName,
-          role: 'SUPER_ADMIN',
+          userId: authenticatedUser.id ?? null,
+          actor: authenticatedUser.actor,
+          role: authenticatedUser.role,
           expiresAt: new Date(Date.now() + SESSION_TTL_MS),
         },
       });
 
-      await appendAudit(actorName, 'SUPER_ADMIN', 'ADMIN_LOGIN_MFA', 'auth', 'session', 'Authenticated via password + 6-digit MFA.', req);
+      setAdminSessionCookie(res, token);
 
-      return res.json({ token, actor: actorName, role: 'SUPER_ADMIN' });
+      await appendAudit(
+        authenticatedUser.actor,
+        authenticatedUser.role,
+        'ADMIN_LOGIN_MFA',
+        'auth',
+        authenticatedUser.id || 'session',
+        'Authenticated via password + RFC 6238 TOTP MFA (HttpOnly cookie issued).',
+        req,
+      );
+
+      return res.json({ token, actor: authenticatedUser.actor, role: authenticatedUser.role });
     }),
   );
 
@@ -1112,7 +1293,66 @@ export function createApiApp(): Express {
       if (req.adminSession) {
         await prisma.adminSession.delete({ where: { token: req.adminSession.token } }).catch(() => {});
       }
+      clearAdminSessionCookie(res);
       return res.json({ ok: true });
+    }),
+  );
+
+  // ==================== STAFF RBAC MANAGEMENT (SUPER_ADMIN ONLY) ====================
+
+  app.get(
+    '/api/admin/staff',
+    requireAdminAuth,
+    requireRole(['SUPER_ADMIN']),
+    asyncHandler(async (_req, res) => {
+      const staff = await prisma.staffUser.findMany({
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+      });
+      return res.json({ staff });
+    }),
+  );
+
+  app.post(
+    '/api/admin/staff',
+    requireAdminAuth,
+    requireRole(['SUPER_ADMIN']),
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const parsed = createStaffSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid staff account payload.', details: parsed.error.flatten() });
+      }
+      const existing = await prisma.staffUser.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
+      if (existing) {
+        return res.status(409).json({ error: 'Staff email already exists.' });
+      }
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = hashSecret(parsed.data.password, salt);
+      const totpSecret = generateTotpSecret();
+      const user = await prisma.staffUser.create({
+        data: {
+          name: parsed.data.name,
+          email: parsed.data.email.toLowerCase(),
+          role: parsed.data.role,
+          salt,
+          passwordHash,
+          totpSecret,
+        },
+      });
+      await appendAudit(
+        req.adminSession?.actor || 'Super Admin',
+        'SUPER_ADMIN',
+        'STAFF_ACCOUNT_CREATED',
+        'staff_user',
+        user.id,
+        `Created internal staff account ${user.email} with role ${user.role}.`,
+        req,
+      );
+      return res.status(201).json({
+        staff: { id: user.id, name: user.name, email: user.email, role: user.role },
+        totpSecret,
+        otpAuthUri: buildTotpOtpAuthUri({ issuer: 'APPC 2026 Admin', accountName: user.email, secret: totpSecret }),
+      });
     }),
   );
 
@@ -1122,48 +1362,69 @@ export function createApiApp(): Express {
     '/api/admin/overview',
     requireAdminAuth,
     asyncHandler(async (_req, res) => {
-      const [regRows, webhookRows, abstractRows, inquiryRows, auditRows, cmsRow, categoryRows, workshopRows] =
-        await Promise.all([
-          prisma.registration.findMany({
-            include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
-            orderBy: { createdAt: 'desc' },
-          }),
-          prisma.webhookLog.findMany({ orderBy: { receivedAt: 'desc' }, take: 50 }),
-          prisma.abstract.findMany({
-            include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
-            orderBy: { submittedAt: 'desc' },
-          }),
-          prisma.inquiry.findMany({ orderBy: { createdAt: 'desc' } }),
-          prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
-          prisma.cmsContent.findUnique({ where: { id: 'default' } }),
-          prisma.ticketCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
-          prisma.workshopOption.findMany({ orderBy: { sortOrder: 'asc' } }),
-        ]);
+      const [
+        regRows,
+        totalRegistrations,
+        paidCount,
+        pendingCount,
+        checkedInCount,
+        asiaPacificCount,
+        revenueIdrAgg,
+        revenueUsdAgg,
+        countryGroups,
+        webhookRows,
+        abstractRows,
+        totalAbstracts,
+        acceptedAbstracts,
+        inquiryRows,
+        openInquiries,
+        auditRows,
+        cmsRow,
+        categoryRows,
+        workshopRows,
+      ] = await Promise.all([
+        prisma.registration.findMany({
+          include: { category: true, ticket: true, payments: { orderBy: { createdAt: 'desc' } } },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+        }),
+        prisma.registration.count(),
+        prisma.registration.count({ where: { status: 'PAID' } }),
+        prisma.registration.count({ where: { status: 'PENDING_PAYMENT' } }),
+        prisma.eTicket.count({ where: { checkedInAt: { not: null } } }),
+        prisma.registration.count({ where: { region: 'Asia-Pacific' } }),
+        prisma.registration.aggregate({ where: { status: 'PAID', currency: 'IDR' }, _sum: { totalAmount: true } }),
+        prisma.registration.aggregate({ where: { status: 'PAID', currency: 'USD' }, _sum: { totalAmount: true } }),
+        prisma.registration.groupBy({ by: ['countryName'], _count: { _all: true } }),
+        prisma.webhookLog.findMany({ orderBy: { receivedAt: 'desc' }, take: 50 }),
+        prisma.abstract.findMany({
+          include: { reviews: { orderBy: { reviewedAt: 'desc' } } },
+          orderBy: { submittedAt: 'desc' },
+          take: 100,
+        }),
+        prisma.abstract.count(),
+        prisma.abstract.count({ where: { status: 'Accepted' } }),
+        prisma.inquiry.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+        prisma.inquiry.count({ where: { status: 'Open' } }),
+        prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+        prisma.cmsContent.findUnique({ where: { id: 'default' } }),
+        prisma.ticketCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
+        prisma.workshopOption.findMany({ orderBy: { sortOrder: 'asc' } }),
+      ]);
 
       const registrations = regRows.map(mapRegistration);
-      const paidRegs = registrations.filter((r) => r.status === 'PAID');
-      const pendingRegs = registrations.filter((r) => r.status === 'PENDING_PAYMENT');
-      const checkedIn = registrations.filter((r) => Boolean(r.ticket?.checkedInAt));
-      const revenueIDR = paidRegs.filter((r) => r.currency === 'IDR').reduce((s, r) => s + r.totalAmount, 0);
-      const revenueUSD = paidRegs.filter((r) => r.currency === 'USD').reduce((s, r) => s + r.totalAmount, 0);
-
-      const countryMap = new Map<string, number>();
-      registrations.forEach((r) => {
-        countryMap.set(r.countryName, (countryMap.get(r.countryName) || 0) + 1);
-      });
-
       const analytics: AdminDashboardAnalytics = {
-        totalRegistrations: registrations.length,
-        paidCount: paidRegs.length,
-        pendingCount: pendingRegs.length,
-        checkedInCount: checkedIn.length,
-        asiaPacificCount: registrations.filter((r) => r.region === 'Asia-Pacific').length,
-        globalCount: registrations.filter((r) => r.region === 'Global').length,
-        revenueIDR,
-        revenueUSD,
-        totalAbstracts: abstractRows.length,
-        acceptedAbstracts: abstractRows.filter((a) => a.status === 'Accepted').length,
-        openInquiries: inquiryRows.filter((i) => i.status === 'Open').length,
+        totalRegistrations,
+        paidCount,
+        pendingCount,
+        checkedInCount,
+        asiaPacificCount,
+        globalCount: Math.max(0, totalRegistrations - asiaPacificCount),
+        revenueIDR: revenueIdrAgg._sum.totalAmount ?? 0,
+        revenueUSD: revenueUsdAgg._sum.totalAmount ?? 0,
+        totalAbstracts,
+        acceptedAbstracts,
+        openInquiries,
         dailyTrend: [
           { label: 'Jun 12', count: 14 },
           { label: 'Jun 14', count: 29 },
@@ -1171,10 +1432,10 @@ export function createApiApp(): Express {
           { label: 'Jun 18', count: 36 },
           { label: 'Jun 20', count: 52 },
           { label: 'Jun 22', count: 68 },
-          { label: 'Today', count: 44 + registrations.length },
+          { label: 'Today', count: 44 + totalRegistrations },
         ],
-        countryBreakdown: Array.from(countryMap.entries())
-          .map(([country, count]) => ({ country, count }))
+        countryBreakdown: countryGroups
+          .map((g) => ({ country: g.countryName, count: g._count._all }))
           .sort((a, b) => b.count - a.count),
       };
 
@@ -1195,6 +1456,7 @@ export function createApiApp(): Express {
   app.post(
     '/api/admin/registrations/:regNumber/verify-manual',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'FINANCE_OFFICER']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const parsed = manualVerifySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -1261,6 +1523,7 @@ export function createApiApp(): Express {
   app.post(
     '/api/admin/registrations/:regNumber/resend-ticket',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN', 'FINANCE_OFFICER']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const reg = await prisma.registration.findUnique({
         where: { registrationNumber: String(req.params.regNumber) },
@@ -1297,6 +1560,7 @@ export function createApiApp(): Express {
   app.get(
     '/api/admin/abstracts/:abstractCode/download',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN', 'SCIENTIFIC_REVIEWER']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const item = await prisma.abstract.findUnique({
         where: { abstractCode: String(req.params.abstractCode) },
@@ -1327,6 +1591,7 @@ export function createApiApp(): Express {
   app.post(
     '/api/admin/abstracts/:abstractCode/review',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'SCIENTIFIC_REVIEWER']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const parsed = reviewSubmitSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -1391,6 +1656,7 @@ export function createApiApp(): Express {
   app.put(
     '/api/admin/cms',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const parsed = cmsUpdateSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -1448,6 +1714,7 @@ export function createApiApp(): Express {
   app.post(
     '/api/admin/inquiries/:id/resolve',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN']),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const id = String(req.params.id);
       const existing = await prisma.inquiry.findUnique({ where: { id } });
@@ -1472,6 +1739,7 @@ export function createApiApp(): Express {
   app.post(
     '/api/admin/checkin',
     requireAdminAuth,
+    requireRole(['SUPER_ADMIN', 'EVENT_ADMIN', 'CHECKIN_OFFICER']),
     rateLimit(60, 60_000),
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const startMs = Date.now();

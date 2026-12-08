@@ -64,6 +64,7 @@ export function RegistrationPage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [lookupQuery, setLookupQuery] = useState('');
+  const [lookupEmail, setLookupEmail] = useState('');
   const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
@@ -219,13 +220,20 @@ export function RegistrationPage({
     e.preventDefault();
     setLookupError(null);
     setLookupResult(null);
-    if (!lookupQuery.trim()) return;
+    if (!lookupQuery.trim() || !lookupEmail.trim()) {
+      setLookupError(
+        locale === 'id'
+          ? 'Masukkan Nomor Registrasi dan alamat Email yang terdaftar untuk keamanan data.'
+          : 'Enter both your Registration Number and registered Email address for delegate privacy.',
+      );
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch('/api/registrations/lookup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: lookupQuery }),
+        body: JSON.stringify({ registrationNumber: lookupQuery.trim(), email: lookupEmail.trim() }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Not found');
@@ -414,39 +422,46 @@ export function RegistrationPage({
             <div className="rounded-xl border border-[#E4E1F2] bg-white p-6 sm:p-8 max-w-2xl space-y-4 no-print">
               <h2 className="font-display text-2xl font-bold text-[#302072]">{dict.registration.lookupTitle}</h2>
               <p className="text-sm text-[#6B6291]">{dict.registration.lookupHint}</p>
-              <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-[#6B6291] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <form onSubmit={handleLookup} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-5 relative">
+                  <Search className="w-4 h-4 text-[#302072] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    required
                     value={lookupQuery}
                     onChange={(e) => setLookupQuery(e.target.value)}
-                    placeholder={dict.registration.lookupPlaceholder}
-                    className="w-full rounded-md border border-[#E4E1F2] bg-[#F7F7FD] pl-10 pr-4 py-2.5 text-sm"
+                    placeholder={locale === 'id' ? 'No. Registrasi (mis. APPC-2026-1001)' : 'Registration No. (e.g. APPC-2026-1001)'}
+                    className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] pl-10 pr-4 py-2.5 text-sm font-medium text-[#1B1550]"
+                  />
+                </div>
+                <div className="sm:col-span-5">
+                  <input
+                    type="email"
+                    required
+                    value={lookupEmail}
+                    onChange={(e) => setLookupEmail(e.target.value)}
+                    placeholder={locale === 'id' ? 'Email terdaftar (wajib verifikasi)' : 'Registered email (required)'}
+                    className="w-full rounded-[5px] border border-[#D8D4EB] bg-[#F7F7FD] px-3.5 py-2.5 text-sm font-medium text-[#1B1550]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-md bg-[#302072] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1B1550] cursor-pointer whitespace-nowrap shrink-0"
+                  className="sm:col-span-2 rounded-[5px] bg-[#1B1550] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#302072] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {dict.registration.lookupBtn}
                 </button>
               </form>
               <div className="flex flex-wrap gap-3 text-xs text-[#6B6291]">
-                <span>{locale === 'en' ? 'Quick test codes:' : 'Kode uji cepat:'}</span>
+                <span>{locale === 'en' ? 'Quick test:' : 'Uji cepat:'}</span>
                 <button
                   type="button"
-                  onClick={() => setLookupQuery('APPC-2026-1001')}
+                  onClick={() => {
+                    setLookupQuery('APPC-2026-1001');
+                    setLookupEmail('rina.kusuma@rscm.ac.id');
+                  }}
                   className="font-mono underline hover:text-[#302072] cursor-pointer"
                 >
                   APPC-2026-1001 (PAID)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLookupQuery('APPC-2026-1004')}
-                  className="font-mono underline hover:text-[#302072] cursor-pointer"
-                >
-                  APPC-2026-1004 (PENDING / RETRY)
                 </button>
               </div>
               {lookupError && <p className="text-xs text-red-700">{lookupError}</p>}

@@ -24,6 +24,7 @@ model TicketCategory {
   quota             Int
   registeredCount   Int            @default(0)
   isEarlyBirdActive Boolean        @default(true)
+  earlyBirdEndsAt   DateTime?
   sortOrder         Int            @default(0)
   registrations     Registration[]
 }
@@ -79,14 +80,15 @@ model Registration {
   preferredLocale    String         @default("en")
   status             String         @default("PENDING_PAYMENT")
   consentAccepted    Boolean        @default(true)
+  expiresAt          DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   ticket             ETicket?
   payments           Payment[]
 
   @@index([email])
-  @@index([status])
-  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([status, expiresAt])
 }
 
 model ETicket {
@@ -115,6 +117,7 @@ model Payment {
   paidAt             DateTime?
   createdAt          DateTime     @default(now())
 
+  @@unique([gateway, externalRef])
   @@index([registrationNumber])
   @@index([status])
 }
@@ -125,6 +128,7 @@ model WebhookLog {
   idempotencyKey     String   @unique
   registrationNumber String
   eventType          String
+  payload            Json?
   signatureValid     Boolean  @default(true)
   status             String
   receivedAt         DateTime @default(now())
@@ -147,6 +151,7 @@ model Abstract {
   fileSizeBytes     Int
   fileChecksum      String
   fileStorageKey    String?
+  preferredLocale   String           @default("en")
   scanStatus        String           @default("CLEAN")
   status            String           @default("Submitted")
   assignedReviewers String[]         @default([])
@@ -154,7 +159,7 @@ model Abstract {
   reviews           AbstractReview[]
 
   @@index([authorEmail])
-  @@index([status])
+  @@index([topicTrack, status])
 }
 
 model AbstractReview {
@@ -192,10 +197,26 @@ model AuditLog {
   entityType String
   entityId   String
   summary    String
+  oldValues  Json?
+  newValues  Json?
   ipAddress  String
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model StaffUser {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  name           String
+  role           String
+  salt           String
+  passwordHash   String
+  totpSecret     String
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
 }
 
 model AdminCredential {
@@ -209,6 +230,7 @@ model AdminCredential {
 
 model AdminSession {
   token     String   @id
+  userId    String?
   actor     String
   role      String
   createdAt DateTime @default(now())
